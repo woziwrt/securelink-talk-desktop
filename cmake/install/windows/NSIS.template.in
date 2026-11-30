@@ -589,7 +589,7 @@ Function DownloadFile
     Pop $1
     StrCmp $1 "success" success
     StrCmp $1 "Cancelled" cancel
-    MessageBox MB_OK "Download failed: $1"
+    MessageBox MB_OK "Download failed: $1" /SD IDOK
   cancel:
     Return
   success:
@@ -1001,7 +1001,7 @@ notRunning:
 
   MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
   "@CPACK_PACKAGE_NAME@ is already installed. $\n$\nDo you want to continue and uninstall the old version before installing the new one?" \
-  IDOK uninst
+  /SD IDOK IDOK uninst
   Abort
 
 ;Run the uninstaller
@@ -1009,11 +1009,16 @@ uninst:
   ClearErrors
   StrLen $2 "\Uninstall.exe"
   StrCpy $3 $0 -$2 # remove "\Uninstall.exe" from UninstallString to get path
-  ExecWait '$0 _?=$3' ;Do not copy the uninstaller to a temp file
+  ; SecureLink: a silent update (Setup.exe /S) runs the old uninstaller silently too – it waited for a hidden window
+  ; (30 Nov 2026); the path has spaces: quoted. The user's data stay (no purge).
+  IfSilent 0 +3
+    ExecWait '"$0" /S _?=$3' ;Do not copy the uninstaller to a temp file
+    Goto +2
+  ExecWait '"$0" _?=$3' ;Do not copy the uninstaller to a temp file
 
   IfErrors uninst_failed inst
 uninst_failed:
-  MessageBox MB_OK|MB_ICONSTOP "Uninstall failed."
+  MessageBox MB_OK|MB_ICONSTOP "Uninstall failed." /SD IDOK
   Abort
 
 
