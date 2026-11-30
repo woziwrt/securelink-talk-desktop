@@ -60,11 +60,23 @@ jobs:
       - name: Python modules for the SDK wrappers
         run: python -m pip install pystache six
 
-      - name: MSYS2 tools on PATH (after Visual Studio, as the README says)
+      # the runner's own MSYS2 in C:/msys64 (the SDK looks there), with every tool its Windows check would install
+      - uses: msys2/setup-msys2@v2
+        with:
+          release: false
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel make perl bzip2 nasm gawk sed intltool
+            mingw-w64-x86_64-toolchain mingw-w64-x86_64-python mingw-w64-x86_64-yasm
+            mingw-w64-x86_64-doxygen mingw-w64-x86_64-graphviz
+
+      - name: MSYS2 MinGW tools on PATH (after Visual Studio, as the README says)
         shell: pwsh
         run: |
-          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed base-devel mingw-w64-x86_64-toolchain
           "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & C:\msys64\mingw64\bin\doxygen.exe --version
+          & C:\msys64\usr\bin\nasm.exe -v
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
