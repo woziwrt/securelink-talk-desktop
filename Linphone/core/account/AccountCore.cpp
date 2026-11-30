@@ -53,11 +53,12 @@ AccountCore::AccountCore(const std::shared_ptr<linphone::Account> &account) : QO
 	mDisplayName = Utils::coreStringToAppString(identityAddress->getDisplayName());
 	mPublishEnabled = params->publishEnabled();
 	if (mDisplayName.isEmpty()) {
-		mDisplayName = ToolModel::getDisplayName(identityAddress);
-		auto copyAddress = identityAddress->clone();
-		copyAddress->setDisplayName(Utils::appStringToCoreString(mDisplayName));
-		params->setIdentityAddress(copyAddress);
-		account->setParams(params);
+		// SecureLink: the person's own name comes with the circle's profile ([securelink_account] my_name, as on the
+		// phones) and is only shown here. It is NOT written into the identity: names stay off the SIP traffic (they
+		// live in the circle's directory), Linphone would have put it into every From header.
+		auto config = core->getConfig();
+		std::string myName = config ? config->getString("securelink_account", "my_name", "") : "";
+		mDisplayName = !myName.empty() ? Utils::coreStringToAppString(myName) : ToolModel::getDisplayName(identityAddress);
 	}
 	mRegisterEnabled = params->registerEnabled();
 	mMwiServerAddress =
