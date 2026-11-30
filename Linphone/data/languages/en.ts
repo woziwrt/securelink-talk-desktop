@@ -4985,6 +4985,46 @@ Expiration : %1</translation>
 <context>
     <name>LoginPage</name>
     <message>
+        <source>securelink_pairing_button</source>
+        <translation>I have SecureLink on my phone – link this computer</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_title</source>
+        <translation>Link with your phone</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_circle_text</source>
+        <translation>Type the name of your circle (your administrator told you, e.g. copservis):</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_continue</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_circle_placeholder</source>
+        <translation>Circle name</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_scan_text</source>
+        <translation>On your phone open Settings → Linked devices → Link a computer and scan this code. Then confirm on the phone.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_approved</source>
+        <translation>Approved – signing in…</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_declined</source>
+        <translation>The phone declined the request.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_expired</source>
+        <translation>The code expired. Close this window and start again.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_starting</source>
+        <translation>Contacting the circle's server…</translation>
+    </message>
+    <message>
         <location filename="../../view/Page/Form/Login/LoginPage.qml" line="34"/>
         <source>return_accessible_name</source>
         <extracomment>Return</extracomment>
@@ -9217,6 +9257,21 @@ Error in the chat</extracomment>
         <location filename="../../view/Control/Tool/Helper/utils.js" line="833"/>
         <source>okButton</source>
         <translation>Ok</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkPairing</name>
+    <message>
+        <source>securelink_pairing_bad_circle</source>
+        <translation>Unknown circle name. Ask your administrator for it.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_too_many</source>
+        <translation>Too many attempts from this network. Try again in an hour.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_no_server</source>
+        <translation>The circle's server did not answer. Check the circle name and the connection.</translation>
     </message>
 </context>
 </TS>

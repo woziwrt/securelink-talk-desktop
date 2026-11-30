@@ -71,6 +71,7 @@
 #include "core/friend/FriendGui.hpp"
 #include "core/logger/QtLogger.hpp"
 #include "core/login/LoginPage.hpp"
+#include "core/login/SecureLinkPairing.hpp"
 #include "core/notifier/Notifier.hpp"
 #include "core/participant/ParticipantDeviceProxy.hpp"
 #include "core/participant/ParticipantGui.hpp"
@@ -787,6 +788,7 @@ void App::initCore() {
 			    // if (!isRestarting()) {
 			    initCppInterfaces();
 			    mEngine->addImageProvider(ImageProvider::ProviderId, new ImageProvider());
+			    mEngine->addImageProvider(SecureLinkQrProvider::ProviderId, new SecureLinkQrProvider());
 			    mEngine->addImageProvider(EmojiProvider::ProviderId, new EmojiProvider());
 			    mEngine->addImageProvider(AvatarProvider::ProviderId, new AvatarProvider());
 			    mEngine->addImageProvider(ScreenProvider::ProviderId, new ScreenProvider());
@@ -1021,6 +1023,13 @@ void App::initCppInterfaces() {
 		    static auto loginPage = new LoginPage();
 		    App::getInstance()->mEngine->setObjectOwnership(loginPage, QQmlEngine::CppOwnership);
 		    return loginPage;
+	    });
+	// SecureLink: sign this computer in as another device, approved by the owner's phone
+	qmlRegisterSingletonType<SecureLinkPairing>(
+	    Constants::MainQmlUri, 1, 0, "PairingCpp", [](QQmlEngine *engine, QJSEngine *) -> QObject * {
+		    static auto pairing = new SecureLinkPairing();
+		    App::getInstance()->mEngine->setObjectOwnership(pairing, QQmlEngine::CppOwnership);
+		    return pairing;
 	    });
 	qmlRegisterSingletonType<RegisterPage>(
 	    Constants::MainQmlUri, 1, 0, "RegisterPageCpp", [](QQmlEngine *engine, QJSEngine *) -> QObject * {

@@ -4565,6 +4565,46 @@ Expirace : %1</translation>
 <context>
     <name>LoginPage</name>
     <message>
+        <source>securelink_pairing_button</source>
+        <translation>Mám SecureLink v telefonu – propojit tento počítač</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_title</source>
+        <translation>Propojení s telefonem</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_circle_text</source>
+        <translation>Napište název svého okruhu (řekl vám ho správce, např. copservis):</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_continue</source>
+        <translation>Pokračovat</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_circle_placeholder</source>
+        <translation>Název okruhu</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_scan_text</source>
+        <translation>V telefonu otevřete Nastavení → Propojená zařízení → Propojit počítač a naskenujte tento kód. Pak to v telefonu potvrďte.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_approved</source>
+        <translation>Potvrzeno – přihlašuji…</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_declined</source>
+        <translation>Telefon žádost odmítl.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_expired</source>
+        <translation>Kód vypršel. Zavřete okno a začněte znovu.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_starting</source>
+        <translation>Spojuji se se serverem okruhu…</translation>
+    </message>
+    <message>
         <location filename="../../view/Page/Form/Login/LoginPage.qml" line="31"/>
         <source>return_accessible_name</source>
         <extracomment>Return</extracomment>
@@ -8447,6 +8487,21 @@ Failed to create 1-1 conversation with %1 !</extracomment>
     <message>
         <source>close_accessible_name</source>
         <translation>Zavřít</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkPairing</name>
+    <message>
+        <source>securelink_pairing_bad_circle</source>
+        <translation>Neznámý název okruhu. Zeptejte se správce.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_too_many</source>
+        <translation>Příliš mnoho pokusů z této sítě. Zkuste to za hodinu.</translation>
+    </message>
+    <message>
+        <source>securelink_pairing_no_server</source>
+        <translation>Server okruhu neodpověděl. Zkontrolujte název okruhu a připojení.</translation>
     </message>
 </context>
 </TS>

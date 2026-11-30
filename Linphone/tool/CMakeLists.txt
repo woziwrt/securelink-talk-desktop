@@ -4,6 +4,7 @@ list(APPEND _LINPHONEAPP_SOURCES
 	tool/Utils.cpp
 	tool/UriTools.cpp
 	tool/QExifImageHeader.cpp
+	tool/qrcodegen/qrcodegen.cpp
 
 	tool/LinphoneEnums.cpp
 	tool/thread/SafeSharedPointer.hpp

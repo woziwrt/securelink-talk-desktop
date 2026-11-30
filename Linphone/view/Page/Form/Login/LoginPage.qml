@@ -116,10 +116,20 @@ LoginLayout {
 					style: ButtonStyle.secondary
 					onClicked: {mainItem.useSIPButtonClicked()}
 				}
+				// SecureLink: this computer as another device of the account, approved by the owner's phone
 				BigButton {
 					Layout.preferredWidth: loginForm.width
                     Layout.preferredHeight: Utils.getSizeWithScreenRatio(47)
                     Layout.topMargin: Utils.getSizeWithScreenRatio(39)
+                    //: "I have SecureLink on my phone – link this computer"
+                    text: qsTr("securelink_pairing_button")
+					style: ButtonStyle.main
+					onClicked: {circleDialog.open()}
+				}
+				BigButton {
+					Layout.preferredWidth: loginForm.width
+                    Layout.preferredHeight: Utils.getSizeWithScreenRatio(47)
+                    Layout.topMargin: Utils.getSizeWithScreenRatio(25)
                     //: "Configuration distante"
                     text: qsTr("assistant_login_remote_provisioning")
 					style: ButtonStyle.secondary
@@ -139,6 +149,94 @@ LoginLayout {
 			source: AppIcons.loginImage
 		}
 	]
+	// SecureLink pairing, step 1: the circle's name (the person types it – the app is the same for every circle)
+	Dialog{
+		id: circleDialog
+        height: Utils.getSizeWithScreenRatio(330)
+        width: Utils.getSizeWithScreenRatio(637)
+        leftPadding: Utils.getSizeWithScreenRatio(33)
+        rightPadding: Utils.getSizeWithScreenRatio(33)
+        topPadding: Utils.getSizeWithScreenRatio(41)
+        bottomPadding: Utils.getSizeWithScreenRatio(29)
+		radius: 0
+        //: "Link with your phone"
+        title: qsTr("securelink_pairing_title")
+        //: "Type the name of your circle (your administrator told you, e.g. copservis):"
+        text: qsTr("securelink_pairing_circle_text")
+        firstButton.text: qsTr("cancel")
+		firstButtonAccept: false
+		firstButton.style: ButtonStyle.secondary
+        //: "Continue"
+        secondButton.text: qsTr("securelink_pairing_continue")
+		secondButtonAccept: true
+		secondButton.style: ButtonStyle.main
+		onAccepted: {
+			PairingCpp.start(circleName.text)
+			pairingDialog.open()
+		}
+		content:[
+			TextField{
+				id: circleName
+				Layout.fillWidth: true
+                Layout.preferredHeight: Utils.getSizeWithScreenRatio(49)
+                //: "Circle name"
+                placeholderText: qsTr("securelink_pairing_circle_placeholder")
+			}
+		]
+	}
+	// step 2: the QR code for the owner's phone, until the phone approves (the app then signs in and restarts)
+	Dialog{
+		id: pairingDialog
+        height: Utils.getSizeWithScreenRatio(560)
+        width: Utils.getSizeWithScreenRatio(637)
+        leftPadding: Utils.getSizeWithScreenRatio(33)
+        rightPadding: Utils.getSizeWithScreenRatio(33)
+        topPadding: Utils.getSizeWithScreenRatio(30)
+        bottomPadding: Utils.getSizeWithScreenRatio(29)
+		radius: 0
+        title: qsTr("securelink_pairing_title")
+        text: PairingCpp.state === "waiting"
+              //: "On your phone open Settings → Linked devices → Link a computer and scan this code. Then confirm on the phone."
+              ? qsTr("securelink_pairing_scan_text")
+              : PairingCpp.state === "approved"
+                //: "Approved – signing in…"
+                ? qsTr("securelink_pairing_approved")
+                : PairingCpp.state === "declined"
+                  //: "The phone declined the request."
+                  ? qsTr("securelink_pairing_declined")
+                  : PairingCpp.state === "expired"
+                    //: "The code expired. Close this window and start again."
+                    ? qsTr("securelink_pairing_expired")
+                    : PairingCpp.state === "error"
+                      ? PairingCpp.errorText
+                      //: "Contacting the circle's server…"
+                      : qsTr("securelink_pairing_starting")
+        firstButton.text: qsTr("cancel")
+		firstButtonAccept: false
+		firstButton.style: ButtonStyle.secondary
+		secondButton.visible: false
+		onRejected: PairingCpp.cancel()
+		content:[
+			Image {
+				Layout.alignment: Qt.AlignHCenter
+				Layout.preferredWidth: Utils.getSizeWithScreenRatio(300)
+				Layout.preferredHeight: Utils.getSizeWithScreenRatio(300)
+				visible: PairingCpp.state === "waiting"
+				source: PairingCpp.qrSource
+				sourceSize.width: 600
+				sourceSize.height: 600
+				fillMode: Image.PreserveAspectFit
+				smooth: false
+			},
+			Text {
+				Layout.alignment: Qt.AlignHCenter
+				visible: PairingCpp.state === "waiting"
+				text: PairingCpp.circleHost
+				font.pixelSize: Typography.p2.pixelSize
+				color: DefaultStyle.main2_500_main
+			}
+		]
+	}
 	Dialog{
 		id: fetchConfigDialog
         height: Utils.getSizeWithScreenRatio(315)

@@ -46,6 +46,7 @@ list(APPEND _LINPHONEAPP_SOURCES
 	core/friend/FriendGui.cpp
 	core/logger/QtLogger.cpp
 	core/login/LoginPage.cpp
+	core/login/SecureLinkPairing.cpp
 	core/notifier/Notifier.cpp
 	core/notifier/AbstractNotificationBackend.cpp
 	core/path/Paths.cpp
