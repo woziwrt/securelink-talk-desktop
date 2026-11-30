@@ -258,6 +258,14 @@ bool CoreModel::setFetchConfig(QString filePath) {
 		if (mCore) {
 			filePath.replace('\\', '/');
 			QUrl url(filePath);
+			// SecureLink: configuration only from our own servers (https, host securelink.cc or under it), as in the
+			// phone apps – a foreign page or a planted link must not point the app to another server
+			const QString host = url.host().toLower();
+			if (url.scheme() != "https" || !(host == "securelink.cc" || host.endsWith(".securelink.cc"))) {
+				lWarning() << log().arg("SecureLink: refusing configuration from %1").arg(url.toString(QUrl::RemoveQuery));
+				emit fetchConfigFailed(tr("fetching_config_empty_path_failure_error_message"));
+				return false;
+			}
 			fetched = mCore->setProvisioningUri(Utils::appStringToCoreString(url.toEncoded())) == 0;
 		}
 	}

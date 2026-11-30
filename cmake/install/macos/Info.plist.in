@@ -47,7 +47,7 @@
 				<string>sips-@EXECUTABLE_NAME@</string>
 				<string>tel</string>
 				<string>callto</string>
-				<string>@EXECUTABLE_NAME@-config</string>
+				<string>securelink-config</string>
 				<string>@EXECUTABLE_NAME@-sip</string>
 				<string>@EXECUTABLE_NAME@-sips</string>
 			</array>

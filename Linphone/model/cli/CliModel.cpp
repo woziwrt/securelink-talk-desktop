@@ -36,7 +36,8 @@ DEFINE_ABSTRACT_OBJECT(CliModel)
 
 std::shared_ptr<CliModel> CliModel::gCliModel;
 
-const QString deprecatedConfigURI = QString(EXECUTABLE_NAME).toLower() + "-config";
+// SecureLink: the invitation link is securelink-config:… on every platform (phones and desktop)
+const QString deprecatedConfigURI = QString("securelink-config");
 QStringList validSchemes = {QString("sip"),
                             "sip-" + QString(EXECUTABLE_NAME).toLower(),
                             QString("sips"),

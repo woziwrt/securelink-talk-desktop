@@ -124,8 +124,9 @@
 			<RegistryValue Root="HKCR" Key="sip-@EXECUTABLE_NAME@" Name="URL Protocol" Type="string" Value=""/>
 			<RegistryValue Root="HKCR" Key="@EXECUTABLE_NAME@-sip" Type="string" Value="URL:@EXECUTABLE_NAME@-sip Protocol"/>
 			<RegistryValue Root="HKCR" Key="@EXECUTABLE_NAME@-sip" Name="URL Protocol" Type="string" Value=""/>
-			<RegistryValue Root="HKCR" Key="@EXECUTABLE_NAME@-config" Type="string" Value="URL:@EXECUTABLE_NAME@-config Protocol"/>
-			<RegistryValue Root="HKCR" Key="@EXECUTABLE_NAME@-config" Name="URL Protocol" Type="string" Value=""/>
+			<RegistryValue Root="HKCR" Key="securelink-config" Type="string" Value="URL:securelink-config Protocol"/>
+			<RegistryValue Root="HKCR" Key="securelink-config" Name="URL Protocol" Type="string" Value=""/>
+			<RegistryValue Root="HKCR" Key="securelink-config\Shell\Open\Command" Type="string" Value="&quot;[INSTALL_ROOT]bin\@EXECUTABLE_NAME@.exe&quot; &quot;%1&quot;"/>
 			<RegistryValue Root="HKCR" Key="sips-@EXECUTABLE_NAME@" Type="string" Value="URL:sips-@EXECUTABLE_NAME@ Protocol"/>
 			<RegistryValue Root="HKCR" Key="sips-@EXECUTABLE_NAME@" Name="URL Protocol" Type="string" Value=""/>
 			<RegistryValue Root="HKCR" Key="@EXECUTABLE_NAME@-sips" Type="string" Value="URL:@EXECUTABLE_NAME@-sips Protocol"/>
@@ -155,9 +156,9 @@
 			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.@EXECUTABLE_NAME@-sips\Shell\Open\Command" Type="string" Value="&quot;[INSTALL_ROOT]bin\@EXECUTABLE_NAME@.exe&quot; &quot;%1&quot;"/>
 			<RegistryValue Root="HKLM" Key="SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" Name="@EXECUTABLE_NAME@-sips" Type="string" Value="@APPLICATION_NAME@.@EXECUTABLE_NAME@-sips"/>
 
-			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.@EXECUTABLE_NAME@-config" Type="string" Value="@APPLICATION_NAME@ @EXECUTABLE_NAME@-config Protocol"/>
-			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.@EXECUTABLE_NAME@-config\Shell\Open\Command" Type="string" Value="&quot;[INSTALL_ROOT]bin\@EXECUTABLE_NAME@.exe&quot; &quot;%1&quot;"/>
-			<RegistryValue Root="HKLM" Key="SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" Name="@EXECUTABLE_NAME@-config" Type="string" Value="@APPLICATION_NAME@.@EXECUTABLE_NAME@-config"/>
+			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.securelink-config" Type="string" Value="@APPLICATION_NAME@ securelink-config Protocol"/>
+			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.securelink-config\Shell\Open\Command" Type="string" Value="&quot;[INSTALL_ROOT]bin\@EXECUTABLE_NAME@.exe&quot; &quot;%1&quot;"/>
+			<RegistryValue Root="HKLM" Key="SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" Name="securelink-config" Type="string" Value="@APPLICATION_NAME@.securelink-config"/>
 
 			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.tel" Type="string" Value="@APPLICATION_NAME@ tel Protocol"/>
 			<RegistryValue Root="HKCR" Key="@APPLICATION_NAME@.tel\Shell\Open\Command" Type="string" Value="&quot;[INSTALL_ROOT]bin\@EXECUTABLE_NAME@.exe&quot; &quot;%1&quot;"/>
