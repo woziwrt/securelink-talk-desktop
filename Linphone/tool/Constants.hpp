@@ -55,33 +55,35 @@ public:
 
 	static constexpr int VersionUpdateCheckInterval = 86400000; // 24 hours in milliseconds.
 
-	static constexpr char DefaultXmlrpcUri[] = "https://subscribe.linphone.org:444/wizard.php";
+	// SecureLink: nothing goes to Belledonne's servers (account creation, log upload, version check, password
+	// recovery, RLS, FlexiAPI, provisioning); accounts and their servers come only from a SecureLink invitation.
+	static constexpr char DefaultXmlrpcUri[] = "";
 	static constexpr char DefaultUploadLogsServer[] =
-	    "https://files.linphone.org:443/http-file-transfer-server/hft.php";
+	    "";
 	static constexpr char RetiredUploadLogsServer[] = "https://www.linphone.org:444/lft.php";
 	static constexpr char DefaultContactMessageExpireValue[] = "2419200";
 	static constexpr char DefaultContactParametersOnRemove[] = "message-expires=0";
 	static constexpr int DefaultExpires = 600;
 	static constexpr int DefaultPublishExpires = 120;
-	static constexpr char DownloadUrl[] = "https://www.linphone.org/technical-corner/linphone";
-	static constexpr char VersionCheckReleaseUrl[] = "https://download.linphone.org/releases";
-	static constexpr char VersionCheckNightlyUrl[] = "https://download.linphone.org/snapshots";
-	static constexpr char PasswordRecoveryUrl[] = "https://subscribe.linphone.org/recovery/email";
-	static constexpr char CguUrl[] = "https://www.linphone.org/en/terms-of-use/";
-	static constexpr char PrivatePolicyUrl[] = "https://www.linphone.org/en/privacy-policy/";
-	static constexpr char ContactUrl[] = "https://www.linphone.org/contact";
-	static constexpr char TranslationUrl[] = "https://weblate.linphone.org/projects/linphone-desktop/";
+	static constexpr char DownloadUrl[] = "https://securelink.cz/talk.html";
+	static constexpr char VersionCheckReleaseUrl[] = "";
+	static constexpr char VersionCheckNightlyUrl[] = "";
+	static constexpr char PasswordRecoveryUrl[] = "";
+	static constexpr char CguUrl[] = "https://securelink.cz/ochrana-osobnich-udaju.html";
+	static constexpr char PrivatePolicyUrl[] = "https://securelink.cz/ochrana-osobnich-udaju.html";
+	static constexpr char ContactUrl[] = "https://securelink.cz/kontakt.html";
+	static constexpr char TranslationUrl[] = "";
 
 	static constexpr int MaxMosaicParticipants =
 	    6; // From 7, the mosaic quality will be limited to avoid useless computations
 
-	static constexpr char LinphoneBZip2_exe[] = "https://download.linphone.org/releases/windows/tools/bzip2/bzip2.exe";
-	static constexpr char LinphoneBZip2_dll[] = "https://download.linphone.org/releases/windows/tools/bzip2/bzip2.dll";
-	static constexpr char DefaultRlsUri[] = "sips:rls@sip.linphone.org";
-	static constexpr char DefaultLogsEmail[] = "linphone-desktop@belledonne-communications.com";
+	static constexpr char LinphoneBZip2_exe[] = "";
+	static constexpr char LinphoneBZip2_dll[] = "";
+	static constexpr char DefaultRlsUri[] = "";
+	static constexpr char DefaultLogsEmail[] = "";
 
-	static constexpr char DefaultFlexiAPIURL[] = "https://subscribe.linphone.org/api/"; // Need "/" at the end
-	static constexpr char RemoteProvisioningURL[] = "https://subscribe.linphone.org/api/provisioning";
+	static constexpr char DefaultFlexiAPIURL[] = ""; // Need "/" at the end
+	static constexpr char RemoteProvisioningURL[] = "";
 	static constexpr char RemoteProvisioningBasicAuth[] = "";
 	// OAuth2 settings
 	static constexpr char OAuth2AuthorizationUrl[] = "";

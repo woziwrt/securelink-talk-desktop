@@ -1,0 +1,109 @@
+# SecureLink Talk for Windows: SDK + app + MSI on a GitHub Windows runner.
+# Follows Belledonne's .gitlab-ci-files/windows-desktop.yml (VS 2022, Ninja, MSYS2 tools, Qt 6.10 MSVC, WiX 5).
+# Unsigned on purpose (decided 30 Nov 2026).
+name: windows
+
+on:
+  push:
+    branches: [securelink]
+    tags: ['securelink-*']
+  workflow_dispatch:
+
+jobs:
+  msi:
+    runs-on: windows-2022
+    timeout-minutes: 350
+    env:
+      # short paths: the SDK's nested sources and generated files hit MAX_PATH from a deep workspace
+      BUILD_DIR: C:/b
+    steps:
+      - name: Long paths for git
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0   # the app version comes from git describe
+
+      - name: SDK submodule only (no crash handler, so no gn/crashpad/depot_tools)
+        shell: bash
+        run: git submodule update --init --recursive --depth 50 external/linphone-sdk || git submodule update --init --recursive external/linphone-sdk
+
+      - name: SecureLink changes to the SDK
+        shell: bash
+        run: bash securelink/apply-sdk.sh
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.1'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: 'qtnetworkauth qtshadertools'
+          cache: true
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~3.31.0'
+          ninjaVersion: latest
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Python modules for the SDK wrappers
+        run: python -m pip install pystache six
+
+      - name: MSYS2 tools on PATH (after Visual Studio, as the README says)
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\pacman.exe -Sy --noconfirm --needed base-devel mingw-w64-x86_64-toolchain
+          "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          $env:Path = "$env:Path;C:\msys64;C:\msys64\usr\bin"
+          cmake -S . -B $env:BUILD_DIR -G Ninja `
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+            -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_RC_COMPILER=rc.exe `
+            -DLINPHONESDK_PLATFORM=Desktop `
+            -DENABLE_PQCRYPTO=ON `
+            -DENABLE_GPL_THIRD_PARTIES=OFF `
+            -DENABLE_CRASH_HANDLER=OFF `
+            -DENABLE_OPENH264=OFF `
+            -DENABLE_LDAP=OFF `
+            -DENABLE_APP_PACKAGING=ON `
+            -DENABLE_WINDOWS_TOOLS_CHECK=ON `
+            -DCMAKE_BUILD_PARALLEL_LEVEL=4
+
+      - name: Build and package
+        shell: pwsh
+        run: |
+          $env:Path = "$env:Path;C:\msys64;C:\msys64\usr\bin"
+          # the full log goes to the artifact; the job log gets progress lines and, on failure, the errors
+          cmake --build $env:BUILD_DIR --target install --config RelWithDebInfo --parallel 4 *> build.log
+          $rc = $LASTEXITCODE
+          Get-Content build.log | Select-String -Pattern "^\[[0-9]+/[0-9]+\]|Performing|Completed|Installing:" | Select-Object -Last 60
+          if ($rc -ne 0) { Select-String -Path build.log -Pattern "FAILED|error|Error" | Select-Object -Last 120; throw "build failed ($rc)" }
+          if (Select-String -Path build.log -SimpleMatch "build stopped: subcommand failed" -Quiet) { throw "ninja stopped" }
+
+      - name: Collect
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Get-ChildItem -Recurse "$env:BUILD_DIR/OUTPUT" -Include *.msi -ErrorAction SilentlyContinue | Copy-Item -Destination out
+          Copy-Item build.log out -ErrorAction SilentlyContinue
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: securelink-talk-windows
+          path: out/
+          retention-days: 30

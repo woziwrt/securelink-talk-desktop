@@ -100,8 +100,11 @@ LoginLayout {
 			ColumnLayout {
 				id: content
 				spacing: 0
+				// SecureLink: no username/password login – an account comes only with an invitation link
+				// (remote configuration below); the form stays for its width only
 				LoginForm {
 					id: loginForm
+					visible: false
 				}
 				BigButton {
 					Layout.preferredWidth: loginForm.width
@@ -116,7 +119,7 @@ LoginLayout {
 				BigButton {
 					Layout.preferredWidth: loginForm.width
                     Layout.preferredHeight: Utils.getSizeWithScreenRatio(47)
-                    Layout.topMargin: Utils.getSizeWithScreenRatio(25)
+                    Layout.topMargin: Utils.getSizeWithScreenRatio(39)
                     //: "Configuration distante"
                     text: qsTr("assistant_login_remote_provisioning")
 					style: ButtonStyle.secondary

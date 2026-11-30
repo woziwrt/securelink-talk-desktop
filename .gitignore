@@ -61,3 +61,5 @@ linphone62*.log
 *.cxxflags
 *.files
 *.includes
+# SecureLink: the CI workflow
+!.github/
