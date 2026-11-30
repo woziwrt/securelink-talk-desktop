@@ -673,9 +673,12 @@ QVariantMap ToolModel::createVariant(const std::shared_ptr<const linphone::Audio
 // User agent
 
 QString ToolModel::computeUserAgent(const std::shared_ptr<linphone::Config> &config) {
-	return QStringLiteral("%1 (%2) %3 Qt/%4 LinphoneSDK")
+	// SecureLink: no computer name in the User-Agent – every SIP message carries it to the server and to the other
+	// party (30 Nov 2026: "(PETR-PARALLELS)"); the phones send none. liblinphone shows the part in brackets as the
+	// device name, so a neutral word stays there.
+	Q_UNUSED(config)
+	return QStringLiteral("%1 (Desktop) %2 Qt/%3 LinphoneSDK")
 	    .arg(Utils::getApplicationProduct())
-	    .arg(SettingsModel::getDeviceName(config).replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)"))
 	    .arg(Utils::getOsProduct())
 	    .arg(qVersion())
 	    .remove("'");
