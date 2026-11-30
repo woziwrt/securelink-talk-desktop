@@ -91,9 +91,16 @@ jobs:
           dmg=$(ls out/*.dmg | head -1); yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint /tmp/sl "$dmg" >/dev/null
           app=$(ls -d /tmp/sl/*.app | head -1); ls "$app/Contents"
           # complete = Info.plist, the executable for both architectures, Qt inside, and it starts (dyld finds everything)
-          test -f "$app/Contents/Info.plist" && lipo -archs "$app/Contents/MacOS/"* && test -d "$app/Contents/Frameworks/QtCore.framework" \
-            && { "$app/Contents/MacOS/securelink-talk" --help > /tmp/help.txt 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; ! grep -q "Library not loaded" /tmp/help.txt; } ; ok=$?
-          head -5 /tmp/help.txt 2>/dev/null
+          # (bash -e: a failing check must not end the step before the DMG is detached and the result printed)
+          set +e
+          ok=0
+          test -f "$app/Contents/Info.plist" || { echo "no Info.plist"; ok=1; }
+          lipo -archs "$app/Contents/MacOS/securelink-talk" || ok=1
+          test -d "$app/Contents/Frameworks/QtCore.framework" || { echo "no Qt in the app"; ok=1; }
+          perl -e 'alarm 20; exec @ARGV' "$app/Contents/MacOS/securelink-talk" --help > /tmp/help.txt 2>&1
+          grep -q "Library not loaded" /tmp/help.txt && { echo "the app does not start:"; ok=1; }
+          grep -q "Creating application" /tmp/help.txt || { echo "the app did not get to its start"; ok=1; }
+          head -5 /tmp/help.txt
           hdiutil detach /tmp/sl >/dev/null; exit $ok
           ls -la out
 
