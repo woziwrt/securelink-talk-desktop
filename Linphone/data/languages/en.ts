@@ -360,7 +360,7 @@
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="280"/>
         <source>manage_account_delete_message</source>
-        <translation>Your account will be removed from this Linphone client, but you will remain connected on your other clients</translation>
+        <translation>Your account will be removed from this computer; your other devices stay signed in.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="300"/>
@@ -372,7 +372,7 @@
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="302"/>
         <source>manage_account_dialog_remove_account_message</source>
         <extracomment>Si vous souhaitez supprimer définitivement votre compte rendez-vous sur : https://subscribe.linphone.org</extracomment>
-        <translation>If you wish to permanently delete your account, go to: https://subscribe.linphone.org</translation>
+        <translation>To delete the account itself, ask the administrator of your circle.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="75"/>
@@ -775,7 +775,7 @@
         <location filename="../../core/App.cpp" line="519"/>
         <source>info_popup_new_version_available_message</source>
         <extracomment>A new version of Linphone (%1) is available. %2</extracomment>
-        <translation>A new version of Linphone (%1) is available. %2</translation>
+        <translation>A new version of SecureLink Talk (%1) is available. %2</translation>
     </message>
     <message>
         <location filename="../../core/App.cpp" line="527"/>

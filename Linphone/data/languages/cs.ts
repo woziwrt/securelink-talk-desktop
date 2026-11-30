@@ -275,7 +275,7 @@
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="188"/>
         <source>manage_account_delete_message</source>
-        <translation>Váš účet bude z tohoto klienta Linphone odstraněn, ale v ostatních klientech zůstanete připojeni</translation>
+        <translation>Účet bude z tohoto počítače odstraněn, na ostatních zařízeních zůstanete přihlášeni.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="207"/>
@@ -287,7 +287,7 @@
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="209"/>
         <source>manage_account_dialog_remove_account_message</source>
         <extracomment>Si vous souhaitez supprimer définitivement votre compte rendez-vous sur : https://sip.linphone.org</extracomment>
-        <translation>Pokud chcete trvale smazat vás účet, jděte na: https://subscribe.linphone.org</translation>
+        <translation>Pokud chcete účet smazat úplně, požádejte správce svého okruhu.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="266"/>
@@ -815,7 +815,7 @@
     <message>
         <location filename="../../core/App.cpp" line="459"/>
         <source>info_popup_new_version_available_message</source>
-        <translation>Nová verze Linphone (%1) je k dispozici. %2</translation>
+        <translation>Je k dispozici nová verze SecureLink Talk (%1). %2</translation>
     </message>
     <message>
         <location filename="../../core/App.cpp" line="465"/>
