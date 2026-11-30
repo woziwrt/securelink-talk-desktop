@@ -77,6 +77,8 @@ display_notification_content=0
 # no vfs_enabled: the desktop VFS (encrypted database) is commented out in 6.2.5 (VfsUtils.cpp), the key would
 # only pretend; no max_account: several circles (accounts) in one app, as on the phones
 dark_mode_allowed=1
+# SecureLink blue (Themes.qml "securelink"), as the phones
+theme_main_color=securelink
 use_qrcode=0
 
 [video]

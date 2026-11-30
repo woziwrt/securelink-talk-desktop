@@ -23,6 +23,7 @@
 #include "Utils.hpp"
 
 #include "UriTools.hpp"
+#include "config.h"
 #include "core/App.hpp"
 #include "core/call-history/CallHistoryGui.hpp"
 #include "core/call/CallGui.hpp"
@@ -1925,7 +1926,9 @@ QString Utils::getIconAsPng(const QString &imagePath, const QSize &size) {
 	renderer.render(&painter);
 	painter.end();
 
-	QString outPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/linphone_" +
+	// SecureLink: own file name – with "linphone_" the app showed the original Linphone's cached logo in its toasts
+	// (both apps on one PC, 30 Nov 2026)
+	QString outPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/" EXECUTABLE_NAME "_" +
 	                  QFileInfo(resourcePath).baseName() + ".png";
 
 	if (!QFile::exists(outPath)) image.save(outPath, "PNG");

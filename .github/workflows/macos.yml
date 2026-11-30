@@ -57,7 +57,7 @@ jobs:
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.3 \
             -DLINPHONEAPP_MACOS_ARCHS="arm64, x86_64" \
             -DPython3_EXECUTABLE="$(which python)" \
@@ -72,7 +72,7 @@ jobs:
       - name: Build and package
         run: |
           set -o pipefail
-          cmake --build build --target install --config RelWithDebInfo --parallel 4 > build.log 2>&1 || { grep -E "FAILED|error" build.log | tail -120; exit 1; }
+          cmake --build build --target install --config Release --parallel 4 > build.log 2>&1 || { grep -E "FAILED|error" build.log | tail -120; exit 1; }
           grep -E "^\[[0-9]+/[0-9]+\]|CPack|Installing:" build.log | tail -40
 
       - name: Collect

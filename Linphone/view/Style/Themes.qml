@@ -4,6 +4,15 @@ import QtQuick
 QtObject {
     property var themes: {
         return {
+            // SecureLink: the blue of the phone apps and the admin web (#1F5FBF, light #E8EEF8)
+            "securelink": {
+                "main100": "#E8EEF8",
+                "main200": "#C9D8F0",
+                "main300": "#8FAEE0",
+                "main500": "#1F5FBF",
+                "main600": "#194FA0",
+                "main700": "#143F80"
+            },
             "orange": {
                 "main100": "#FFEACB",
                 "main200": "#FFD098",

@@ -71,7 +71,7 @@ jobs:
           install: >-
             base-devel make perl bzip2 nasm gawk sed intltool
             mingw-w64-x86_64-toolchain mingw-w64-x86_64-python
-            mingw-w64-x86_64-doxygen mingw-w64-x86_64-graphviz
+            mingw-w64-x86_64-doxygen mingw-w64-x86_64-graphviz mingw-w64-x86_64-nsis
 
       - name: MSYS2 MinGW tools on PATH (after Visual Studio, as the README says)
         shell: pwsh
@@ -98,7 +98,7 @@ jobs:
         run: |
           $env:Path = "$env:Path;C:\msys64;C:\msys64\usr\bin"
           cmake -S . -B $env:BUILD_DIR -G Ninja `
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+            -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_RC_COMPILER=rc.exe `
             -DLINPHONESDK_PLATFORM=Desktop `
             -DENABLE_PQCRYPTO=ON `
@@ -116,11 +116,26 @@ jobs:
         run: |
           $env:Path = "$env:Path;C:\msys64;C:\msys64\usr\bin"
           # the full log goes to the artifact; the job log gets progress lines and, on failure, the errors
-          cmake --build $env:BUILD_DIR --target install --config RelWithDebInfo --parallel 4 *> build.log
+          cmake --build $env:BUILD_DIR --target install --config Release --parallel 4 *> build.log
           $rc = $LASTEXITCODE
           Get-Content build.log | Select-String -Pattern "^\[[0-9]+/[0-9]+\]|Performing|Completed|Installing:" | Select-Object -Last 60
           if ($rc -ne 0) { Select-String -Path build.log -Pattern "FAILED|error|Error" | Select-Object -Last 120; throw "build failed ($rc)" }
           if (Select-String -Path build.log -SimpleMatch "build stopped: subcommand failed" -Quiet) { throw "ninja stopped" }
+
+      # the same build once more as Setup.exe (NSIS, our icon on the file – an .msi always shows the Windows one):
+      # Setup.exe for people, the .msi for silent installs by an administrator (msiexec /qn). Only the packaging runs again.
+      - name: Package Setup.exe as well
+        shell: pwsh
+        run: |
+          $env:Path = "$env:Path;C:\msys64;C:\msys64\usr\bin"
+          Get-ChildItem "$env:BUILD_DIR" -Filter *.msi | Move-Item -Destination "$env:RUNNER_TEMP" -Force
+          cmake -S . -B $env:BUILD_DIR -DENABLE_WINDOWS_MSI=OFF *> cfg-nsis.log
+          if ($LASTEXITCODE -ne 0) { Get-Content cfg-nsis.log -Tail 60; throw "configure (NSIS) failed" }
+          cmake --build $env:BUILD_DIR --target install --config Release --parallel 4 *> build-nsis.log
+          $rc = $LASTEXITCODE
+          Select-String -Path build-nsis.log -Pattern "CPack|package:" | Select-Object -Last 20
+          if ($rc -ne 0) { Select-String -Path build-nsis.log -Pattern "FAILED|error|Error" | Select-Object -Last 80; throw "NSIS packaging failed ($rc)" }
+          Get-ChildItem "$env:RUNNER_TEMP" -Filter *.msi | Move-Item -Destination "$env:BUILD_DIR" -Force
 
       - name: Collect
         if: always()
@@ -128,9 +143,11 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
           # CPack writes the MSI to the build folder and the packaging script copies it to OUTPUT/Packages
-          Get-ChildItem "$env:BUILD_DIR/OUTPUT/Packages", "$env:BUILD_DIR" -Filter *.msi -ErrorAction SilentlyContinue | Select-Object -First 1 | Copy-Item -Destination out
-          Get-ChildItem out -Filter *.msi | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash + "  " + $_.Name } | Out-File -Encoding ascii out/SHA256SUMS.txt
-          Copy-Item build.log out -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:BUILD_DIR" -Filter *.msi -ErrorAction SilentlyContinue | Select-Object -First 1 | Copy-Item -Destination out
+          $exe = Get-ChildItem "$env:BUILD_DIR/OUTPUT/Packages", "$env:BUILD_DIR" -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($exe) { Copy-Item $exe.FullName -Destination "out/SecureLink-Talk-Setup.exe" }
+          Get-ChildItem out -Include *.msi, *.exe -Recurse | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash + "  " + $_.Name } | Out-File -Encoding ascii out/SHA256SUMS.txt
+          Copy-Item build.log, build-nsis.log -Destination out -ErrorAction SilentlyContinue
           Get-ChildItem out
 
       - uses: actions/upload-artifact@v4
