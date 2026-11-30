@@ -1,9 +1,21 @@
+## SecureLink Talk desktop – factory rc
+# Values here win over the user's linphonerc (Linphone 6.2.5 test, 30 Nov 2026: Belledonne's
+# zrtp_key_agreements_suites=K255_MLK512,K255_KYB512 here overrode ours and a call with a phone could not agree).
+# Crypto lines are the same as in the SecureLink phone apps (linphone-iphone Linphone/Ressources/linphonerc-factory).
+
 [alerts]
 alerts_enabled=1
 
 [app]
 activation_code_length=4
 record_aware=1
+# SecureLink: nothing leaves the box for third parties (default is on)
+send_logs_to_crashlytics=0
+publish_presence=0
+
+[account_creator]
+# SecureLink: no public account creation, accounts come only with an invitation
+url=
 
 [assistant]
 algorithm=SHA-256
@@ -19,13 +31,16 @@ enable_basic_to_client_group_chat_room_migration=0
 enable_simple_group_chat_message_state=0
 notify_each_friend_individually_when_presence_received=0
 hide_empty_chat_rooms=1
+# SecureLink: the contact list comes from the circle's server, nothing is kept or synced elsewhere
+store_friends=0
 
 [net]
 force_ice_disablement=0
 mtu=1300
 
 [rtp]
-accept_any_encryption=1
+# SecureLink: never fall back to SDES (keys in SIP would be visible to the server)
+accept_any_encryption=0
 
 [sip]
 auto_answer_replacing_calls=1
@@ -37,15 +52,31 @@ ping_with_options=0
 register_only_when_network_is_up=1
 update_presence_model_timestamp_before_publish_expires_refresh=1
 use_cpim=1
-zrtp_key_agreements_suites=MS_ZRTP_KEY_AGREEMENT_K255_MLK512,MS_ZRTP_KEY_AGREEMENT_K255_KYB512
+# SecureLink: ZRTP only, post-quantum hybrids only, strongest first (as the phones)
+media_encryption=zrtp
+media_encryption_mandatory=1
+zrtp_key_agreements_suites=MS_ZRTP_KEY_AGREEMENT_K448_MLK1024,MS_ZRTP_KEY_AGREEMENT_K255_MLK512
+verify_server_certs=1
+verify_server_cn=1
 
 [sound]
-#remove this property for any application that is not Linphone public version itself
-ec_calibrator_cool_tones=1
 ec_filter=MSWebRTCAEC
 
 [ui]
+# SecureLink: what the app shows – fixed, not user settings (keys read by SettingsModel, 6.2.5)
 assistant_supports_phone_numbers/readonly=0
+assistant_hide_create_account=1
+assistant_hide_third_party_account=1
+assistant_disable_qr_code=0
+disable_meetings_feature=1
+disable_broadcast_feature=1
+disable_call_recordings_feature=1
+automatically_record_calls=0
+hide_sip_addresses=1
+display_notification_content=0
+# no vfs_enabled: the desktop VFS (encrypted database) is commented out in 6.2.5 (VfsUtils.cpp), the key would
+# only pretend; no max_account: several circles (accounts) in one app, as on the phones
+dark_mode_allowed=1
 use_qrcode=0
 
 [video]

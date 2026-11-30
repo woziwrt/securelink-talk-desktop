@@ -715,8 +715,11 @@ ToolModel::getChatRoomParams(std::shared_ptr<linphone::Call> call, std::shared_p
 	}
 	chatParams->deactivateEphemeral();
 	auto accountParams = account->getParams();
-	auto sameDomain = remoteAddress && remoteAddress->getDomain() == SettingsModel::getInstance()->getDefaultDomain() &&
-	                  remoteAddress->getDomain() == accountParams->getDomain();
+	// SecureLink: compare with the domain of the account the chat is created from, not with the app-wide
+	// default_domain. Every SecureLink circle is its own server and domain, and one app may hold accounts of several
+	// circles: with default_domain only one circle could chat (the others got "can't chat with SIP address of
+	// different domain" and no conversation at all, since their accounts require end-to-end encryption).
+	auto sameDomain = remoteAddress && remoteAddress->getDomain() == accountParams->getDomain();
 	if (accountParams->getInstantMessagingEncryptionMandatory() && sameDomain) {
 		lInfo() << "Account is in secure mode & domain matches, requesting E2E encryption";
 		chatParams->setBackend(linphone::ChatRoom::Backend::FlexisipChat);
