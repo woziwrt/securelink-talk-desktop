@@ -27,7 +27,13 @@ jobs:
 
       - name: SDK submodule only (no crash handler, so no gn/crashpad/depot_tools)
         shell: bash
-        run: git submodule update --init --recursive --depth 50 external/linphone-sdk || git submodule update --init --recursive external/linphone-sdk
+        # full history and tags: the SDK computes its version with git describe (shallow: "No names found")
+        run: |
+          git submodule update --init external/linphone-sdk
+          git -C external/linphone-sdk fetch --tags --quiet origin
+          git -C external/linphone-sdk submodule update --init --recursive
+          git -C external/linphone-sdk describe --tags
+          git describe --tags
 
       - name: SecureLink changes to the SDK
         shell: bash
