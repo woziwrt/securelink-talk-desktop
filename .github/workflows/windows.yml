@@ -127,7 +127,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
-          Get-ChildItem -Recurse "$env:BUILD_DIR/OUTPUT" -Include *.msi -ErrorAction SilentlyContinue | Copy-Item -Destination out
+          # CPack writes the MSI to the build folder and the packaging script copies it to OUTPUT/Packages
+          Get-ChildItem "$env:BUILD_DIR/OUTPUT/Packages", "$env:BUILD_DIR" -Filter *.msi -ErrorAction SilentlyContinue | Select-Object -First 1 | Copy-Item -Destination out
+          Get-ChildItem out -Filter *.msi | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash + "  " + $_.Name } | Out-File -Encoding ascii out/SHA256SUMS.txt
           Copy-Item build.log out -ErrorAction SilentlyContinue
           Get-ChildItem out
 
