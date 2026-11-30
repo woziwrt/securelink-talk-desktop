@@ -60,7 +60,9 @@ jobs:
       - name: Python modules for the SDK wrappers
         run: python -m pip install pystache six
 
-      # the runner's own MSYS2 in C:/msys64 (the SDK looks there), with every tool its Windows check would install
+      # the runner's own MSYS2 in C:/msys64 (the SDK looks there), with the tools its Windows check would install.
+      # The SDK's own check (ENABLE_WINDOWS_TOOLS_CHECK) is off: it asks pacman for mingw yasm, which MSYS2 no longer
+      # has, and the whole install fails (doxygen missing, 30 Nov 2026). yasm is only for video codecs: video is off.
       - uses: msys2/setup-msys2@v2
         with:
           release: false
@@ -68,7 +70,7 @@ jobs:
           update: true
           install: >-
             base-devel make perl bzip2 nasm gawk sed intltool
-            mingw-w64-x86_64-toolchain mingw-w64-x86_64-python mingw-w64-x86_64-yasm
+            mingw-w64-x86_64-toolchain mingw-w64-x86_64-python
             mingw-w64-x86_64-doxygen mingw-w64-x86_64-graphviz
 
       - name: MSYS2 MinGW tools on PATH (after Visual Studio, as the README says)
@@ -77,6 +79,15 @@ jobs:
           "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & C:\msys64\mingw64\bin\doxygen.exe --version
           & C:\msys64\usr\bin\nasm.exe -v
+
+      - name: WiX 5 for the MSI (what ENABLE_WINDOWS_TOOLS_CHECK would install)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $wix = "$env:USERPROFILE\.dotnet\tools\wix.exe"
+          & $wix extension add --global WixToolset.UI.wixext/5.0.2
+          & $wix --version
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -93,10 +104,11 @@ jobs:
             -DENABLE_PQCRYPTO=ON `
             -DENABLE_GPL_THIRD_PARTIES=OFF `
             -DENABLE_CRASH_HANDLER=OFF `
+            -DENABLE_VIDEO=OFF `
             -DENABLE_OPENH264=OFF `
             -DENABLE_LDAP=OFF `
             -DENABLE_APP_PACKAGING=ON `
-            -DENABLE_WINDOWS_TOOLS_CHECK=ON `
+            -DENABLE_WINDOWS_TOOLS_CHECK=OFF `
             -DCMAKE_BUILD_PARALLEL_LEVEL=4
 
       - name: Build and package
