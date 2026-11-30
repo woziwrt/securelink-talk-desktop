@@ -86,6 +86,11 @@ jobs:
           mkdir -p out
           find build/OUTPUT build -maxdepth 3 -name "*.dmg" -print -exec cp {} out/ \; 2>/dev/null | head -5
           (cd out && shasum -a 256 *.dmg > SHA256SUMS.txt) || true
+          # the app inside the DMG must be complete: executable for both architectures + Info.plist (30 Nov 2026 it was not)
+          dmg=$(ls out/*.dmg | head -1); yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint /tmp/sl "$dmg" >/dev/null
+          app=$(ls -d /tmp/sl/*.app | head -1); ls "$app/Contents"
+          test -f "$app/Contents/Info.plist" && lipo -archs "$app/Contents/MacOS/"* ; ok=$?
+          hdiutil detach /tmp/sl >/dev/null; exit $ok
           cp build.log out/ || true
           ls -la out
 

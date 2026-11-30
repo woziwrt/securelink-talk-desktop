@@ -102,6 +102,25 @@ foreach(_FILE IN LISTS _BINARIES)
 	endif()
 endforeach()
 
+# SecureLink: the bundle target installs as <executable>.app (Info.plist, MacOS/) while the SDK goes to
+# <application name>.app (Frameworks/, Resources/). For Linphone/linphone that is one folder on the case-insensitive
+# disk; for "SecureLink Talk"/securelink-talk it was two, and the DMG got an app without executable or Info.plist
+# (30 Nov 2026). Merge the executable's bundle into the application's one.
+string(TOLOWER "${LINPHONEAPP_EXECUTABLE_NAME}" _EXE_LOWER)
+string(TOLOWER "${LINPHONEAPP_APPLICATION_NAME}" _APP_LOWER)
+if(NOT _EXE_LOWER STREQUAL _APP_LOWER AND EXISTS "${MAIN_INSTALL_DIR}/${LINPHONEAPP_EXECUTABLE_NAME}.app")
+	message(STATUS "Merging ${LINPHONEAPP_EXECUTABLE_NAME}.app into ${LINPHONEAPP_APPLICATION_NAME}.app")
+	execute_process(COMMAND rsync -a "${MAIN_INSTALL_DIR}/${LINPHONEAPP_EXECUTABLE_NAME}.app/" "${MAIN_INSTALL_DIR}/${LINPHONEAPP_APPLICATION_NAME}.app/"
+		RESULT_VARIABLE _MERGE_RESULT)
+	if(NOT _MERGE_RESULT EQUAL 0)
+		message(FATAL_ERROR "merging the app bundles failed (${_MERGE_RESULT})")
+	endif()
+	file(REMOVE_RECURSE "${MAIN_INSTALL_DIR}/${LINPHONEAPP_EXECUTABLE_NAME}.app")
+endif()
+if(NOT EXISTS "${MAIN_INSTALL_DIR}/${LINPHONEAPP_APPLICATION_NAME}.app/Contents/Info.plist")
+	message(FATAL_ERROR "${LINPHONEAPP_APPLICATION_NAME}.app has no Info.plist – the DMG would hold an app that cannot start")
+endif()
+
 set(_APP "${MAIN_INSTALL_DIR}/${LINPHONEAPP_APPLICATION_NAME}.app")
 set(_MAIN_EXE "${_APP}/Contents/MacOS/${LINPHONEAPP_EXECUTABLE_NAME}")
 
