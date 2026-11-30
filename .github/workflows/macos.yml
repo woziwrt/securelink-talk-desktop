@@ -85,13 +85,16 @@ jobs:
         run: |
           mkdir -p out
           find build/OUTPUT build -maxdepth 3 -name "*.dmg" -print -exec cp {} out/ \; 2>/dev/null | head -5
+          cp build.log out/ || true
           (cd out && shasum -a 256 *.dmg > SHA256SUMS.txt) || true
           # the app inside the DMG must be complete: executable for both architectures + Info.plist (30 Nov 2026 it was not)
           dmg=$(ls out/*.dmg | head -1); yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint /tmp/sl "$dmg" >/dev/null
           app=$(ls -d /tmp/sl/*.app | head -1); ls "$app/Contents"
-          test -f "$app/Contents/Info.plist" && lipo -archs "$app/Contents/MacOS/"* ; ok=$?
+          # complete = Info.plist, the executable for both architectures, Qt inside, and it starts (dyld finds everything)
+          test -f "$app/Contents/Info.plist" && lipo -archs "$app/Contents/MacOS/"* && test -d "$app/Contents/Frameworks/QtCore.framework" \
+            && { "$app/Contents/MacOS/securelink-talk" --help > /tmp/help.txt 2>&1 & p=$!; sleep 20; kill $p 2>/dev/null; ! grep -q "Library not loaded" /tmp/help.txt; } ; ok=$?
+          head -5 /tmp/help.txt 2>/dev/null
           hdiutil detach /tmp/sl >/dev/null; exit $ok
-          cp build.log out/ || true
           ls -la out
 
       - uses: actions/upload-artifact@v4

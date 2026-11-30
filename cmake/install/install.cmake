@@ -113,8 +113,19 @@ if(APPLE)
 	endif()
 	#Packaging is done by CPack in the cleanCPack.cmake file. But on mac, we need Qt files in .app
 	if(NOT ENABLE_APP_PACKAGING)
-		install(CODE "MESSAGE(\"MacDeploy install: execute_process(COMMAND ${DEPLOYQT_PROGRAM} ${APPLICATION_OUTPUT_DIR}/${APPLICATION_NAME}.app -qmldir=${LINPHONE_QML_DIR} -no-strip -verbose=0 -always-overwrite) \")")
-		install(CODE "execute_process(COMMAND ${DEPLOYQT_PROGRAM} ${APPLICATION_OUTPUT_DIR}/${APPLICATION_NAME}.app -qmldir=${LINPHONE_QML_DIR} -no-strip -verbose=0 -always-overwrite)")
+		# SecureLink: the bundle target installs as <executable>.app (Linphone/linphone is one folder on the case-insensitive
+		# disk, "SecureLink Talk"/securelink-talk is not) and the name has a space: quoted, on the executable's bundle –
+		# otherwise macdeployqt ran on nothing and the app had no Qt frameworks (30 Nov 2026)
+		# at install time: the bundle that really holds the executable
+		install(CODE "set(_DEPLOY_APP \"${APPLICATION_OUTPUT_DIR}/${APPLICATION_NAME}.app\")
+			if(NOT EXISTS \"\${_DEPLOY_APP}/Contents/MacOS/${EXECUTABLE_NAME}\")
+				set(_DEPLOY_APP \"${APPLICATION_OUTPUT_DIR}/${EXECUTABLE_NAME}.app\")
+			endif()
+			message(STATUS \"MacDeploy install: \${_DEPLOY_APP}\")
+			execute_process(COMMAND \"${DEPLOYQT_PROGRAM}\" \"\${_DEPLOY_APP}\" \"-qmldir=${LINPHONE_QML_DIR}\" -no-strip -verbose=1 -always-overwrite RESULT_VARIABLE _DEPLOY_RESULT)
+			if(NOT _DEPLOY_RESULT EQUAL 0)
+				message(FATAL_ERROR \"macdeployqt failed (\${_DEPLOY_RESULT})\")
+			endif()")
 	endif()
 elseif(WIN32)
 	set(BIN_ARCH "win32")
