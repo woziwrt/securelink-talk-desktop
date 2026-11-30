@@ -4566,7 +4566,7 @@ Expirace : %1</translation>
     <name>LoginPage</name>
     <message>
         <source>securelink_pairing_button</source>
-        <translation>Mám SecureLink v telefonu – propojit tento počítač</translation>
+        <translation>Propojit s telefonem</translation>
     </message>
     <message>
         <source>securelink_pairing_title</source>
@@ -6843,31 +6843,31 @@ Failed to create 1-1 conversation with %1 !</extracomment>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="83"/>
         <source>welcome_page_1_message</source>
         <extracomment>&quot;Une application de communication &lt;b&gt;sécurisée&lt;/b&gt;,&lt;br&gt; &lt;b&gt;open source&lt;/b&gt; et &lt;b&gt;française&lt;/b&gt;.&quot;</extracomment>
-        <translation>&lt;b&gt;Zabezpečená&lt;/b&gt;,&lt;br&gt; &lt;b&gt;open source&lt;/b&gt; a &lt;b&gt;francouzská&lt;/b&gt; komunikační aplikace.</translation>
+        <translation>Hovory a zprávy &lt;b&gt;jen uvnitř vašeho okruhu&lt;/b&gt;,&lt;br&gt; šifrované od konce ke konci.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="85"/>
         <source>welcome_page_2_title</source>
         <extracomment>&quot;Sécurisé&quot;</extracomment>
-        <translation>Zabezpečená</translation>
+        <translation>Zabezpečené</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="87"/>
         <source>welcome_page_2_message</source>
         <extracomment>&quot;Vos communications sont en sécurité grâce aux &lt;br&gt;&lt;b&gt;Chiffrement de bout en bout&lt;/b&gt;.&quot;</extracomment>
-        <translation>Vaše komunikace je zabezpečená díky &lt;br&gt;&lt;b&gt;koncovému šifrování&lt;/b&gt;.</translation>
+        <translation>Hovory a zprávy chrání &lt;b&gt;šifrování od konce ke konci&lt;/b&gt;,&lt;br&gt;odolné i proti kvantovým počítačům.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="89"/>
         <source>welcome_page_3_title</source>
         <extracomment>&quot;Open Source&quot;</extracomment>
-        <translation>Open Source</translation>
+        <translation>Vlastní server</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="91"/>
         <source>welcome_page_3_message</source>
         <extracomment>&quot;Une application open source et un &lt;b&gt;service gratuit&lt;/b&gt; &lt;br&gt;depuis &lt;b&gt;2001&lt;/b&gt;&quot;</extracomment>
-        <translation>Aplikace s otevřeným zdrojovým kódem a &lt;b&gt;bezplatná služba&lt;/b&gt; &lt;br&gt;od roku &lt;b&gt;2001&lt;/b&gt;</translation>
+        <translation>Váš okruh běží na &lt;b&gt;vlastním serveru&lt;/b&gt;.&lt;br&gt;Otevřený kód, žádná reklama, žádná data třetím stranám.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="122"/>

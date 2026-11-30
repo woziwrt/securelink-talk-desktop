@@ -169,6 +169,8 @@ Rectangle {
 		}
 		Image {
 			id: bottomMountains
+			// SecureLink: Belledonne's mountains are their brand – the space stays, the picture goes
+			opacity: 0
 			source: AppIcons.belledonne
 			fillMode: Image.Stretch
 			Layout.fillWidth: true

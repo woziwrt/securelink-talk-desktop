@@ -4986,7 +4986,7 @@ Expiration : %1</translation>
     <name>LoginPage</name>
     <message>
         <source>securelink_pairing_button</source>
-        <translation>I have SecureLink on my phone – link this computer</translation>
+        <translation>Link with my phone</translation>
     </message>
     <message>
         <source>securelink_pairing_title</source>
@@ -7899,7 +7899,7 @@ Error in the chat</extracomment>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="88"/>
         <source>welcome_page_1_message</source>
         <extracomment>&quot;Une application de communication &lt;b&gt;sécurisée&lt;/b&gt;,&lt;br&gt; &lt;b&gt;open source&lt;/b&gt; et &lt;b&gt;française&lt;/b&gt;.&quot;</extracomment>
-        <translation>A &lt;b&gt;secured&lt;/b&gt;,&lt;br&gt; &lt;b&gt;open source&lt;/b&gt; and &lt;b&gt;French&lt;/b&gt; communication application.</translation>
+        <translation>Calls and messages &lt;b&gt;only within your circle&lt;/b&gt;,&lt;br&gt; encrypted end to end.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="90"/>
@@ -7911,19 +7911,19 @@ Error in the chat</extracomment>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="92"/>
         <source>welcome_page_2_message</source>
         <extracomment>&quot;Vos communications sont en sécurité grâce aux &lt;br&gt;&lt;b&gt;Chiffrement de bout en bout&lt;/b&gt;.&quot;</extracomment>
-        <translation>Your communications are secure thanks to &lt;br&gt;&lt;b&gt;End-to-end encryption&lt;/b&gt;.</translation>
+        <translation>Your calls and messages are protected by &lt;b&gt;end-to-end encryption&lt;/b&gt;,&lt;br&gt;resistant to quantum computers as well.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="94"/>
         <source>welcome_page_3_title</source>
         <extracomment>&quot;Open Source&quot;</extracomment>
-        <translation>Open Source</translation>
+        <translation>Your own server</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="96"/>
         <source>welcome_page_3_message</source>
         <extracomment>&quot;Une application open source et un &lt;b&gt;service gratuit&lt;/b&gt; &lt;br&gt;depuis &lt;b&gt;2001&lt;/b&gt;&quot;</extracomment>
-        <translation>An open source application and a &lt;b&gt;free service&lt;/b&gt; &lt;br&gt;since &lt;b&gt;2001&lt;/b&gt;</translation>
+        <translation>Your circle runs on &lt;b&gt;its own server&lt;/b&gt;.&lt;br&gt;Open source, no advertising, no data for third parties.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Main/Start/WelcomePage.qml" line="131"/>

@@ -1007,8 +1007,12 @@ void App::initLocale() {
 	// #else
 	QByteArray forcedLanguage = qgetenv("LINPHONE_FORCE_LANGUAGE");
 	lInfo() << log().arg("LINPHONE_FORCE_LANGUAGE=%1").arg(forcedLanguage);
-	QLocale sysLocale =
-	    forcedLanguage.isEmpty() ? QLocale(QLocale::system().name()) : QLocale(QString::fromUtf8(forcedLanguage));
+	// SecureLink: the language of the system's user interface, not the region format (a Czech Windows with English
+	// date/number formats showed the app in English, 30 Nov 2026)
+	const QStringList uiLanguages = QLocale::system().uiLanguages();
+	QLocale sysLocale = !forcedLanguage.isEmpty() ? QLocale(QString::fromUtf8(forcedLanguage))
+	                    : !uiLanguages.isEmpty()  ? QLocale(uiLanguages.first())
+	                                              : QLocale(QLocale::system().name());
 	if (installLocale(*this, *mTranslatorCore, sysLocale)) {
 		qDebug() << "installed sys locale" << sysLocale.name();
 		setLocale(sysLocale.name());
