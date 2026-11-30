@@ -1,0 +1,92 @@
+# SecureLink Talk for macOS: SDK + app + DMG (arm64 + x86_64) on a GitHub macOS runner.
+# Follows Belledonne's .gitlab-ci-files/macosx-desktop.yml, but with post-quantum crypto ON (Belledonne builds the
+# Mac app with -DENABLE_PQCRYPTO=OFF, so their app cannot talk to a SecureLink server). Unsigned (ad-hoc), as Windows.
+name: macos
+
+on:
+  push:
+    branches: [securelink]
+    tags: ['securelink-*']
+  workflow_dispatch:
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0   # the app version comes from git describe
+
+      - name: SDK submodule with history and tags (the SDK version comes from git describe)
+        run: |
+          git submodule update --init external/linphone-sdk
+          git -C external/linphone-sdk fetch --tags --quiet origin
+          git -C external/linphone-sdk submodule update --init --recursive
+          git -C external/linphone-sdk describe --tags
+          git describe --tags
+
+      - name: SecureLink changes to the SDK
+        run: bash securelink/apply-sdk.sh
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.1'
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: 'qtnetworkauth qtshadertools'
+          cache: true
+
+      - uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: '~3.31.0'
+          ninjaVersion: latest
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build tools
+        run: |
+          brew install doxygen nasm yasm pkg-config gettext || true
+          python -m pip install pystache six
+          doxygen --version
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.3 \
+            -DLINPHONEAPP_MACOS_ARCHS="arm64, x86_64" \
+            -DPython3_EXECUTABLE="$(which python)" \
+            -DENABLE_PQCRYPTO=ON \
+            -DENABLE_GPL_THIRD_PARTIES=OFF \
+            -DENABLE_VIDEO=OFF \
+            -DENABLE_CRASH_HANDLER=OFF \
+            -DENABLE_OPENH264=OFF \
+            -DENABLE_LDAP=OFF \
+            -DENABLE_APP_PACKAGING=ON
+
+      - name: Build and package
+        run: |
+          set -o pipefail
+          cmake --build build --target install --config RelWithDebInfo --parallel 4 > build.log 2>&1 || { grep -E "FAILED|error" build.log | tail -120; exit 1; }
+          grep -E "^\[[0-9]+/[0-9]+\]|CPack|Installing:" build.log | tail -40
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          find build/OUTPUT build -maxdepth 3 -name "*.dmg" -print -exec cp {} out/ \; 2>/dev/null | head -5
+          (cd out && shasum -a 256 *.dmg > SHA256SUMS.txt) || true
+          cp build.log out/ || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: securelink-talk-macos
+          path: out/
+          retention-days: 30
