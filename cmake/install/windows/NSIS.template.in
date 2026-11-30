@@ -557,7 +557,9 @@ Function InstDirValidation
 	Call isEmptyDir
 	Pop $0
 	StrCmp $0 0 0 isEmpty
-		MessageBox MB_YESNO|MB_ICONEXCLAMATION "The folder: $INSTDIR already exists.$\r$\n$\r$\nWould you like to install to that folder anyway?$\r$\nIt will be deleted before installation." IDYES true IDNO false
+		; SecureLink: /SD IDYES – a silent update (Setup.exe /S over the installed version) waited for this hidden
+		; question for ever (30 Nov 2026)
+		MessageBox MB_YESNO|MB_ICONEXCLAMATION "The folder: $INSTDIR already exists.$\r$\n$\r$\nWould you like to install to that folder anyway?$\r$\nIt will be deleted before installation." /SD IDYES IDYES true IDNO false
 		true:
 			Goto next
 		false:

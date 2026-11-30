@@ -22,8 +22,10 @@ WriteRegStr HKCR "sip-@EXECUTABLE_NAME@" "URL Protocol" ""
 WriteRegStr HKCR "@EXECUTABLE_NAME@-sip" "" "URL:@EXECUTABLE_NAME@-sip Protocol"
 WriteRegStr HKCR "@EXECUTABLE_NAME@-sip" "URL Protocol" ""
 
-WriteRegStr HKCR "@EXECUTABLE_NAME@-config" "" "URL:@EXECUTABLE_NAME@-config Protocol"
-WriteRegStr HKCR "@EXECUTABLE_NAME@-config" "URL Protocol" ""
+WriteRegStr HKCR "securelink-config" "" "URL:securelink-config Protocol"
+WriteRegStr HKCR "securelink-config" "URL Protocol" ""
+; SecureLink: the invitation link opens the app directly (as the MSI does)
+WriteRegStr HKCR "securelink-config\Shell\Open\Command" "" "$\"$INSTDIR\bin\@EXECUTABLE_NAME@.exe$\" $\"%1$\""
 
 WriteRegStr HKCR "sips" "" "URL:sips Protocol"
 WriteRegStr HKCR "sips" "URL Protocol" ""
@@ -86,11 +88,11 @@ WriteRegStr HKCR "@APPLICATION_NAME@.@EXECUTABLE_NAME@-sips\Shell\Open\Command" 
 WriteRegStr HKLM "SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" "@EXECUTABLE_NAME@-sips" "@APPLICATION_NAME@.@EXECUTABLE_NAME@-sips"
 
 ## @EXECUTABLE_NAME@-CONFIG
-WriteRegStr HKCR "@APPLICATION_NAME@.@EXECUTABLE_NAME@-config" "" "@APPLICATION_NAME@ @EXECUTABLE_NAME@-config Protocol"
-WriteRegStr HKCR "@APPLICATION_NAME@.@EXECUTABLE_NAME@-config\Shell" "" ""
-WriteRegStr HKCR "@APPLICATION_NAME@.@EXECUTABLE_NAME@-config\Shell\Open" "" ""
-WriteRegStr HKCR "@APPLICATION_NAME@.@EXECUTABLE_NAME@-config\Shell\Open\Command" "" "$INSTDIR\bin\@EXECUTABLE_NAME@.exe $\"%1$\""
-WriteRegStr HKLM "SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" "@EXECUTABLE_NAME@-config" "@APPLICATION_NAME@.@EXECUTABLE_NAME@-config"
+WriteRegStr HKCR "@APPLICATION_NAME@.securelink-config" "" "@APPLICATION_NAME@ securelink-config Protocol"
+WriteRegStr HKCR "@APPLICATION_NAME@.securelink-config\Shell" "" ""
+WriteRegStr HKCR "@APPLICATION_NAME@.securelink-config\Shell\Open" "" ""
+WriteRegStr HKCR "@APPLICATION_NAME@.securelink-config\Shell\Open\Command" "" "$INSTDIR\bin\@EXECUTABLE_NAME@.exe $\"%1$\""
+WriteRegStr HKLM "SOFTWARE\@APPLICATION_VENDOR@\@APPLICATION_NAME@\Capabilities\URLAssociations" "securelink-config" "@APPLICATION_NAME@.securelink-config"
 
 ## TEL
 WriteRegStr HKCR "@APPLICATION_NAME@.tel" "" "@APPLICATION_NAME@ tel Protocol"
