@@ -143,7 +143,7 @@ add_subdirectory(core)
 
 set(LANGUAGES_DIRECTORY "data/languages")
 set(I18N_FILENAME i18n.qrc)
-set(LANGUAGES en fr de)
+set(LANGUAGES en cs fr de) # SecureLink: Czech too (Belledonne builds en fr de only; sk is three quarters untranslated)
 set(CMAKE_CPP_COMPILER gcc)
 
 # Add languages support.
