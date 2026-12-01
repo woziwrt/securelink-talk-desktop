@@ -8,17 +8,18 @@
  *   3. the owner's phone scans it and approves with its own account; the computer polls GET /link/<id>?s=<secret>
  *   4. the server answers with a one-time sign-in link once → the usual remote provisioning signs the computer in
  *
- * HTTPS trusts only the CA packaged with the app (our CA, rootca.pem), like everything else the app fetches.
+ * HTTPS trusts only the CA packaged with the app (our CA, rootca.pem), like everything else the app fetches
+ * (SecureLinkHttp: TLS 1.3 also on macOS).
  *
  * Copyright (C) 2026 Securelink s.r.o. GPLv3.
  */
 #ifndef SECURELINK_PAIRING_H_
 #define SECURELINK_PAIRING_H_
 
-#include <QNetworkAccessManager>
 #include <QObject>
 #include <QQuickImageProvider>
 #include <QTimer>
+#include <QUrl>
 
 class SecureLinkPairing : public QObject {
 	Q_OBJECT
@@ -46,9 +47,8 @@ signals:
 private:
 	void setState(const QString &state, const QString &error = QString());
 	void poll();
-	QNetworkRequest request(const QString &path) const;
+	QUrl url(const QString &path) const;
 
-	QNetworkAccessManager mNetwork;
 	QTimer mPollTimer;
 	QString mState = "idle";
 	QString mHost;

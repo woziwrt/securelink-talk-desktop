@@ -3,6 +3,7 @@
  * See SecureLinkPairing.hpp. Copyright (C) 2026 Securelink s.r.o. GPLv3.
  */
 #include "SecureLinkPairing.hpp"
+#include "SecureLinkHttp.hpp"
 
 #include "config.h"
 #include "core/path/Paths.hpp"
@@ -14,12 +15,9 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkReply>
 #include <QPainter>
 #include <QRandomGenerator>
 #include <QRegularExpression>
-#include <QSslCertificate>
-#include <QSslConfiguration>
 #include <QSysInfo>
 #include <QUrl>
 
@@ -42,15 +40,8 @@ QString SecureLinkPairing::hostForCircle(const QString &circle) {
 	return QString();
 }
 
-QNetworkRequest SecureLinkPairing::request(const QString &path) const {
-	QNetworkRequest r(QUrl("https://" + mHost + path));
-	// trust only the CA packaged with the app (our own), not the system's list
-	QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
-	ssl.setCaCertificates(QSslCertificate::fromPath(Paths::getAppRootCaFilePath(), QSsl::Pem));
-	r.setSslConfiguration(ssl);
-	r.setTransferTimeout(15000);
-	r.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-	return r;
+QUrl SecureLinkPairing::url(const QString &path) const {
+	return QUrl("https://" + mHost + path);
 }
 
 void SecureLinkPairing::setState(const QString &state, const QString &error) {
@@ -89,12 +80,10 @@ void SecureLinkPairing::start(const QString &circle) {
 #endif
 	QJsonObject body{{"name", QSysInfo::machineHostName().left(60)}, {"platform", platform}, {"sh", sh}};
 	setState("starting");
-	QNetworkReply *reply = mNetwork.post(request("/link/new"), QJsonDocument(body).toJson(QJsonDocument::Compact));
-	connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-		reply->deleteLater();
+	SecureLinkHttp::send(this, url("/link/new"), QJsonDocument(body).toJson(QJsonDocument::Compact),
+	                     [this](int code, const QByteArray &answer) {
 		if (mState != "starting") return;
-		int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-		QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
+		QJsonObject o = QJsonDocument::fromJson(answer).object();
 		if (code == 200 && o.value("id").toString().size() == 32) {
 			mId = o.value("id").toString();
 			mExpires = static_cast<qint64>(o.value("expires").toDouble());
@@ -116,16 +105,13 @@ void SecureLinkPairing::poll() {
 		setState("expired");
 		return;
 	}
-	QNetworkReply *reply =
-	    mNetwork.get(request("/link/" + mId + "?s=" + mSecret)); // the secret goes only to the circle's server
-	connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-		reply->deleteLater();
+	// the secret goes only to the circle's server
+	SecureLinkHttp::send(this, url("/link/" + mId + "?s=" + mSecret), QByteArray(), [this](int code, const QByteArray &answer) {
 		if (mState != "waiting") return;
-		int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 		if (code == 202 || code == 0) return; // waiting for the phone, or a network hiccup: ask again
 		if (code == 410) return setState("declined");
 		if (code == 404) return setState("expired");
-		QString prov = QJsonDocument::fromJson(reply->readAll()).object().value("prov").toString();
+		QString prov = QJsonDocument::fromJson(answer).object().value("prov").toString();
 		if (code != 200 || prov.isEmpty()) return;
 		setState("approved");
 		// the usual remote provisioning (CoreModel::setFetchConfig checks the host is ours), in the core's thread
