@@ -39,6 +39,7 @@ public:
 	void enable(bool status);
 	QString getLogText() const;
 	void enableFullLogs(const bool &full);
+	static void quietTransport();
 	bool qtOnlyEnabled() const;
 	void enableQtOnly(const bool &enable);
 

@@ -62,6 +62,10 @@ public:
 	void setPathsAfterCreation();
 
 	void refreshOidcRemainingTime();
+	// SecureLink: load the server directory (contacts-vcard-list) again. The phones do it when opened, every 5 min and
+	// on the server's "dir" push; a computer gets no push, so: every 2 min and when its window becomes active.
+	// Skipped when the last load is younger than minAgeSeconds.
+	void refreshDirectoryIfStale(int minAgeSeconds);
 
 	QString getFetchConfig(QString filePath, bool *error);
 	void useFetchConfig(QString filePath, bool askForConfirmation = true);
@@ -108,6 +112,8 @@ signals:
 private:
 	QString mConfigPath;
 	QTimer *mIterateTimer = nullptr;
+	QTimer *mDirectoryTimer = nullptr;
+	qint64 mLastDirectoryRefresh = 0; // ms since epoch
 	QMap<QString, OIDCModel *> mOpenIdConnections;
 	std::shared_ptr<MagicSearchModel> mMagicSearch;
 	bool mStarted = false;

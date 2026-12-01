@@ -48,6 +48,7 @@ list(APPEND _LINPHONEAPP_SOURCES
 	
 	model/tool/ToolModel.cpp
 	model/tool/VfsUtils.cpp
+	model/tool/SecureLinkVfs.cpp
 
 	model/videoSource/VideoSourceDescriptorModel.cpp
 	

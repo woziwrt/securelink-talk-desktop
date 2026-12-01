@@ -237,6 +237,7 @@ if(WIN32)
 	endif()
 elseif (APPLE)
 	target_link_libraries(${TARGET_NAME} PUBLIC "-framework Cocoa" "-framework IOKit" "-framework AVFoundation" "-framework ScreenCaptureKit")
+	target_link_libraries(${TARGET_NAME} PUBLIC "-framework Security") # SecureLink: file encryption key in the Keychain
 endif()
 
 
@@ -253,6 +254,7 @@ endforeach()
 if (WIN32)
 	target_link_libraries(${TARGET_NAME} PRIVATE runtimeobject)
 	target_link_libraries(${TARGET_NAME} PRIVATE shlwapi propsys shell32)
+	target_link_libraries(${TARGET_NAME} PRIVATE crypt32) # SecureLink: DPAPI for the file encryption key
 endif()
 
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/config.h.cmake" "${CMAKE_CURRENT_BINARY_DIR}/config.h")

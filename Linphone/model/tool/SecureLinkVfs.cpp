@@ -1,0 +1,255 @@
+/*
+ * SecureLink: the app's files on disk encrypted (see SecureLinkVfs.hpp).
+ *
+ * This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any
+ * later version.
+ */
+
+#include "SecureLinkVfs.hpp"
+
+#include "core/path/Paths.hpp"
+#include "tool/Utils.hpp"
+
+#include <linphone++/content.hh>
+#include <linphone++/factory.hh>
+#include <linphone/api/c-factory.h>
+
+#include <QDateTime>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QRandomGenerator>
+
+#include <map>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#ifdef _WIN32
+#include <Windows.h>
+#include <dpapi.h>
+#elif defined(__APPLE__)
+#include <Security/Security.h>
+#endif
+
+namespace {
+constexpr int KeySize = 32;
+const char *EvfsCheckFile = "EVFScheck.AES256GCM_SHA256"; // written by the SDK under the data dir once encrypted
+
+enum class KeyRead { Ok, Missing, Refused };
+
+#ifdef _WIN32
+// DPAPI: the key encrypted for this Windows user account, in a file next to the data.
+QString keyFilePath(const QString &dataDir) {
+	return QDir(dataDir).filePath("vfs.key");
+}
+
+KeyRead readKey(const QString &dataDir, std::vector<uint8_t> &key, QString *error) {
+	QFile f(keyFilePath(dataDir));
+	if (!f.exists()) return KeyRead::Missing;
+	if (!f.open(QIODevice::ReadOnly)) {
+		*error = QStringLiteral("cannot read %1").arg(f.fileName());
+		return KeyRead::Refused;
+	}
+	QByteArray blob = f.readAll();
+	DATA_BLOB in{(DWORD)blob.size(), (BYTE *)blob.data()};
+	DATA_BLOB out{0, nullptr};
+	if (!CryptUnprotectData(&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
+		*error = QStringLiteral("DPAPI CryptUnprotectData failed (%1)").arg(GetLastError());
+		return KeyRead::Refused; // another user, or the user's DPAPI keys were reset (password reset by an admin)
+	}
+	key.assign(out.pbData, out.pbData + out.cbData);
+	SecureZeroMemory(out.pbData, out.cbData);
+	LocalFree(out.pbData);
+	return key.size() == KeySize ? KeyRead::Ok : KeyRead::Refused;
+}
+
+bool writeKey(const QString &dataDir, const std::vector<uint8_t> &key, QString *error) {
+	DATA_BLOB in{(DWORD)key.size(), (BYTE *)key.data()};
+	DATA_BLOB out{0, nullptr};
+	if (!CryptProtectData(&in, L"SecureLink Talk", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
+		*error = QStringLiteral("DPAPI CryptProtectData failed (%1)").arg(GetLastError());
+		return false;
+	}
+	QFile f(keyFilePath(dataDir));
+	bool ok = f.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
+	          f.write((const char *)out.pbData, out.cbData) == (qint64)out.cbData;
+	f.close();
+	LocalFree(out.pbData);
+	if (!ok) *error = QStringLiteral("cannot write %1").arg(f.fileName());
+	return ok;
+}
+
+void forgetKey(const QString &dataDir) {
+	QFile::remove(keyFilePath(dataDir));
+}
+
+#elif defined(__APPLE__)
+// macOS: a generic password in the user's login Keychain.
+const char *KeychainService = "cc.securelink.talk.desktop";
+const char *KeychainAccount = "file-encryption-key";
+
+CFMutableDictionaryRef keychainQuery() {
+	CFMutableDictionaryRef q =
+	    CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CFStringRef service = CFStringCreateWithCString(nullptr, KeychainService, kCFStringEncodingUTF8);
+	CFStringRef account = CFStringCreateWithCString(nullptr, KeychainAccount, kCFStringEncodingUTF8);
+	CFDictionarySetValue(q, kSecClass, kSecClassGenericPassword);
+	CFDictionarySetValue(q, kSecAttrService, service);
+	CFDictionarySetValue(q, kSecAttrAccount, account);
+	CFRelease(service);
+	CFRelease(account);
+	return q;
+}
+
+QString osStatusText(OSStatus status) {
+	CFStringRef s = SecCopyErrorMessageString(status, nullptr);
+	QString text = s ? QString::fromCFString(s) : QString();
+	if (s) CFRelease(s);
+	return QStringLiteral("%1 (%2)").arg(text).arg(status);
+}
+
+KeyRead readKey(const QString &, std::vector<uint8_t> &key, QString *error) {
+	CFMutableDictionaryRef q = keychainQuery();
+	CFDictionarySetValue(q, kSecReturnData, kCFBooleanTrue);
+	CFDictionarySetValue(q, kSecMatchLimit, kSecMatchLimitOne);
+	CFTypeRef data = nullptr;
+	OSStatus status = SecItemCopyMatching(q, &data);
+	CFRelease(q);
+	if (status == errSecItemNotFound) return KeyRead::Missing;
+	if (status != errSecSuccess || !data) {
+		*error = QStringLiteral("Keychain: %1").arg(osStatusText(status)); // denied, locked, cancelled
+		return KeyRead::Refused;
+	}
+	auto bytes = (CFDataRef)data;
+	key.assign(CFDataGetBytePtr(bytes), CFDataGetBytePtr(bytes) + CFDataGetLength(bytes));
+	CFRelease(data);
+	return key.size() == KeySize ? KeyRead::Ok : KeyRead::Refused;
+}
+
+bool writeKey(const QString &, const std::vector<uint8_t> &key, QString *error) {
+	CFMutableDictionaryRef q = keychainQuery();
+	CFDataRef data = CFDataCreate(nullptr, key.data(), (CFIndex)key.size());
+	CFStringRef label = CFSTR("SecureLink Talk – file encryption key");
+	CFDictionarySetValue(q, kSecValueData, data);
+	CFDictionarySetValue(q, kSecAttrLabel, label);
+	OSStatus status = SecItemAdd(q, nullptr);
+	CFRelease(data);
+	CFRelease(q);
+	if (status != errSecSuccess) *error = QStringLiteral("Keychain: %1").arg(osStatusText(status));
+	return status == errSecSuccess;
+}
+
+void forgetKey(const QString &) {
+	CFMutableDictionaryRef q = keychainQuery();
+	SecItemDelete(q);
+	CFRelease(q);
+}
+
+#else
+// Other systems: no key storage here (SecureLink ships Windows and macOS only).
+KeyRead readKey(const QString &, std::vector<uint8_t> &, QString *error) {
+	*error = QStringLiteral("no key storage on this system");
+	return KeyRead::Refused;
+}
+bool writeKey(const QString &, const std::vector<uint8_t> &, QString *) {
+	return false;
+}
+void forgetKey(const QString &) {
+}
+#endif
+
+// The key is gone but the data was encrypted with it (Windows profile reset, Keychain item deleted): the files can
+// never be read again. Keep them aside instead of deleting them, and start as a new installation (the user links
+// this computer again).
+void setUnreadableDataAside(const QString &dataDir) {
+	QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+	QDir data(dataDir);
+	QString aside = QStringLiteral("unreadable-%1").arg(stamp);
+	data.mkpath(aside);
+	for (const QFileInfo &fi : data.entryInfoList(QDir::Files | QDir::Hidden)) {
+		QFile::rename(fi.absoluteFilePath(), data.filePath(aside + "/" + fi.fileName()));
+	}
+	QString rc = Paths::getConfigFilePath("", false);
+	if (!rc.isEmpty() && QFileInfo::exists(rc)) QFile::rename(rc, rc + ".unreadable-" + stamp);
+	qWarning() << "[SecureLink VFS] the encryption key is lost: old files moved to" << data.filePath(aside);
+}
+
+std::mutex gPlainMutex;
+std::map<std::string, std::string> gPlainCopies; // encrypted file -> plain copy
+} // namespace
+
+SecureLinkVfs::Result SecureLinkVfs::enable(const QString &dataDir, QString *errorText) {
+	QString error;
+	std::vector<uint8_t> key;
+	switch (readKey(dataDir, key, &error)) {
+		case KeyRead::Ok:
+			break;
+		case KeyRead::Refused:
+			if (errorText) *errorText = error;
+			qCritical() << "[SecureLink VFS] cannot read the file encryption key:" << error;
+			return Result::KeyUnavailable;
+		case KeyRead::Missing:
+			if (QFileInfo::exists(QDir(dataDir).filePath(EvfsCheckFile))) setUnreadableDataAside(dataDir);
+			key.resize(KeySize);
+			QRandomGenerator::system()->generate(reinterpret_cast<quint32 *>(key.data()),
+			                                     reinterpret_cast<quint32 *>(key.data() + KeySize));
+			if (!writeKey(dataDir, key, &error)) {
+				if (errorText) *errorText = error;
+				qCritical() << "[SecureLink VFS] cannot store a new file encryption key:" << error;
+				return Result::KeyUnavailable;
+			}
+			qInfo() << "[SecureLink VFS] new file encryption key created";
+			break;
+	}
+	// the SDK checks the key against the file EVFScheck.* in its data dir: set it now (CoreModel sets the same later)
+	linphone::Factory::get()->setDataDir(Utils::appStringToCoreString(dataDir));
+	// plain files left from an older version are encrypted by the SDK the first time they are opened for writing
+	bool ok =
+	    linphone::Factory::get()->setVfsEncryption(LINPHONE_VFS_ENCRYPTION_AES256GCM128_SHA256, key.data(), key.size());
+	std::fill(key.begin(), key.end(), 0);
+	if (!ok) { // the continuity check failed: a different key than the files were written with
+		forgetKey(dataDir);
+		if (errorText) *errorText = QStringLiteral("the stored key does not open the files");
+		qCritical() << "[SecureLink VFS] the stored key does not match the encrypted files";
+		return Result::KeyUnavailable;
+	}
+	removePlainCopies();
+	qInfo() << "[SecureLink VFS] files on disk are encrypted (AES-256-GCM)";
+	return Result::Encrypted;
+}
+
+QString SecureLinkVfs::plainFilePath(const std::shared_ptr<linphone::Content> &content) {
+	if (!content) return QString();
+	std::string path = content->getFilePath();
+	if (path.empty() || !content->isFileEncrypted()) return Utils::coreStringToAppString(path);
+	std::lock_guard<std::mutex> lock(gPlainMutex);
+	auto it = gPlainCopies.find(path);
+	if (it != gPlainCopies.end() && QFileInfo::exists(Utils::coreStringToAppString(it->second)))
+		return Utils::coreStringToAppString(it->second);
+	std::string plain = content->exportPlainFile();
+	if (plain.empty()) return QString();
+	gPlainCopies[path] = plain;
+	return Utils::coreStringToAppString(plain);
+}
+
+void SecureLinkVfs::removePlainCopies() {
+	std::lock_guard<std::mutex> lock(gPlainMutex);
+	gPlainCopies.clear();
+	QString dir = Utils::coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
+	if (QFileInfo::exists(dir)) QDir(dir).removeRecursively();
+}
+
+void SecureLinkVfs::removeOldLogsOnce(const QString &logsDir, const QString &dataDir) {
+	QFile marker(QDir(dataDir).filePath("logs-cleaned-2026-12"));
+	if (marker.exists()) return;
+	QDir logs(logsDir);
+	if (logs.exists()) {
+		for (const QFileInfo &fi : logs.entryInfoList(QDir::Files | QDir::Hidden))
+			QFile::remove(fi.absoluteFilePath());
+	}
+	QDir().mkpath(dataDir);
+	if (marker.open(QIODevice::WriteOnly)) marker.close();
+}

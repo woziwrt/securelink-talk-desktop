@@ -21,8 +21,10 @@
 #include "CoreModel.hpp"
 #include "config.h"
 
+#include "model/tool/SecureLinkVfs.hpp"
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QQuickWindow>
@@ -47,6 +49,7 @@ CoreModel::CoreModel(const QString &configPath, QThread *parent)
 	connect(parent, &QThread::finished, this, [this]() {
 		// Model thread
 		if (mCore && mCore->getGlobalState() == linphone::GlobalState::On) mCore->stop();
+		SecureLinkVfs::removePlainCopies(); // SecureLink: no decrypted attachment stays on disk after exit
 		gCoreModel = nullptr;
 	});
 	mConfigPath = configPath;
@@ -111,6 +114,14 @@ void CoreModel::start() {
 
 	mIterateTimer->start();
 
+	// SecureLink: the directory lists only people signed in right now, so it changes while the app runs (somebody new,
+	// a first sign-in of this computer that the server did not count yet): load it again from time to time
+	mDirectoryTimer = new QTimer(this);
+	mDirectoryTimer->setInterval(120 * 1000);
+	connect(mDirectoryTimer, &QTimer::timeout, [this]() { refreshDirectoryIfStale(60); });
+	mDirectoryTimer->start();
+	mLastDirectoryRefresh = QDateTime::currentMSecsSinceEpoch(); // the core loads it itself at start
+
 	auto linphoneSearch = mCore->createMagicSearch();
 	linphoneSearch->setLimitedSearch(true);
 	mMagicSearch = Utils::makeQObject_ptr<MagicSearchModel>(linphoneSearch);
@@ -173,6 +184,22 @@ void CoreModel::setPathBeforeCreation() {
 	SET_FACTORY_PATH(Data, Paths::getAppLocalDirPath());
 	SET_FACTORY_PATH(Download, Paths::getDownloadDirPath());
 	SET_FACTORY_PATH(Config, Paths::getConfigDirPath(true));
+}
+
+void CoreModel::refreshDirectoryIfStale(int minAgeSeconds) {
+	if (!mCore || mCore->getGlobalState() != linphone::GlobalState::On) return;
+	qint64 now = QDateTime::currentMSecsSinceEpoch();
+	if (now - mLastDirectoryRefresh < qint64(minAgeSeconds) * 1000) return;
+	mLastDirectoryRefresh = now;
+	for (auto list : mCore->getFriendsLists()) {
+		if (list->getType() == linphone::FriendList::Type::VCard4 ||
+		    list->getType() == linphone::FriendList::Type::CardDAV) {
+			lDebug() << log()
+			                .arg("SecureLink: reloading the directory %1")
+			                .arg(Utils::coreStringToAppString(list->getDisplayName()));
+			list->synchronizeFriendsFromServer();
+		}
+	}
 }
 
 void CoreModel::setPathsAfterCreation() {
@@ -262,7 +289,8 @@ bool CoreModel::setFetchConfig(QString filePath) {
 			// phone apps – a foreign page or a planted link must not point the app to another server
 			const QString host = url.host().toLower();
 			if (url.scheme() != "https" || !(host == "securelink.cc" || host.endsWith(".securelink.cc"))) {
-				lWarning() << log().arg("SecureLink: refusing configuration from %1").arg(url.toString(QUrl::RemoveQuery));
+				lWarning()
+				    << log().arg("SecureLink: refusing configuration from %1").arg(url.toString(QUrl::RemoveQuery));
 				emit fetchConfigFailed(tr("fetching_config_empty_path_failure_error_message"));
 				return false;
 			}

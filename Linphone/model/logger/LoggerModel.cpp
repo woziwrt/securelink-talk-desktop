@@ -31,6 +31,7 @@
 #include "model/setting/SettingsModel.hpp"
 #include "tool/Constants.hpp"
 #include "tool/Utils.hpp"
+#include <bctoolbox/logging.h>
 
 #include "core/logger/QtLogger.hpp"
 #include "core/path/Paths.hpp"
@@ -64,6 +65,14 @@ void LoggerModel::enableVerbose(bool verbose) {
 void LoggerModel::enableFullLogs(const bool &full) {
 	auto service = linphone::LoggingService::get();
 	if (service) service->setLogLevel(full ? linphone::LogLevel::Debug : linphone::LogLevel::Message);
+	quietTransport();
+}
+
+// SecureLink: belle-sip logs whole HTTP and SIP traffic at "message" level – the provisioning reply with the account
+// password, digest headers. The log file is plain text on disk: transport logs only from warning up, even with
+// "full logs" on (the SIP/LIME/liblinphone logs stay for troubleshooting).
+void LoggerModel::quietTransport() {
+	bctbx_set_log_level("belle-sip", BCTBX_LOG_WARNING);
 }
 
 bool LoggerModel::qtOnlyEnabled() const {
@@ -140,7 +149,8 @@ void LoggerModel::init() {
 	{
 		std::shared_ptr<linphone::LoggingService> loggingService = mLoginService = linphone::LoggingService::get();
 		loggingService->setDomain(Constants::AppDomain);
-		loggingService->setLogLevel(linphone::LogLevel::Debug);
+		loggingService->setLogLevel(linphone::LogLevel::Message); // SecureLink: not Debug before the settings load
+		quietTransport();
 		loggingService->addListener(mListener);
 #ifdef _WIN32
 		loggingService->enableStackTraceDumps(true);

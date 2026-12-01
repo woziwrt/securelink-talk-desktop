@@ -21,6 +21,7 @@
 #include "ChatMessageContentCore.hpp"
 #include "core/App.hpp"
 #include "core/chat/ChatCore.hpp"
+#include "model/tool/SecureLinkVfs.hpp"
 #include "model/tool/ToolModel.hpp"
 #include "tool/providers/ThumbnailProvider.hpp"
 
@@ -46,7 +47,8 @@ ChatMessageContentCore::ChatMessageContentCore(const std::shared_ptr<linphone::C
 				mName = QFileInfo(fileName).baseName();
 			}
 		}
-		mFilePath = QDir::fromNativeSeparators(Utils::coreStringToAppString(content->getFilePath()));
+		// SecureLink: received files are stored encrypted; the views need a plain copy (removed at exit)
+		mFilePath = QDir::fromNativeSeparators(SecureLinkVfs::plainFilePath(content));
 		mIsFile = content->isFile();
 		mIsFileEncrypted = content->isFileEncrypted();
 		mIsFileTransfer = content->isFileTransfer();

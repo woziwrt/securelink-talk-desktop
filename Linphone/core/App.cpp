@@ -19,6 +19,8 @@
  */
 
 #include "tool/LinphoneEnums.hpp"
+#include "model/tool/SecureLinkVfs.hpp"
+#include <QMessageBox>
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -575,6 +577,11 @@ void App::connectCliModel() {
 void App::setSelf(QSharedPointer<App>(me)) {
 	mCoreModelConnection = SafeConnection<App, CoreModel>::create(me, CoreModel::getInstance());
 	connectCoreModel();
+	// SecureLink: the window comes to the front -> the contact directory again if older than 20 s (as the phones)
+	connect(this, &QGuiApplication::applicationStateChanged, this, [](Qt::ApplicationState state) {
+		if (state == Qt::ApplicationActive)
+			App::postModelAsync([]() { CoreModel::getInstance()->refreshDirectoryIfStale(20); });
+	});
 	//---------------------------------------------------------------------------------------------
 	mCliModelConnection = SafeConnection<App, CliModel>::create(me, CliModel::getInstance());
 	connectCliModel();
@@ -691,8 +698,22 @@ void App::init() {
 void App::initCore() {
 	mustBeInMainThread(log().arg(Q_FUNC_INFO));
 	// Core. Manage the logger so it must be instantiate at first.
-	if (!CoreModel::getInstance()) CoreModel::create("", mLinphoneThread);
-	else {
+	if (!CoreModel::getInstance()) {
+		// SecureLink: old logs held the account password; gone before the logger (CoreModel) opens a new file
+		SecureLinkVfs::removeOldLogsOnce(Paths::getLogsDirPath(), Paths::getAppLocalDirPath());
+		CoreModel::create("", mLinphoneThread);
+		// SecureLink: files on disk encrypted (configuration, messages, keys, attachments) before anything opens them
+		QString vfsError;
+		if (SecureLinkVfs::enable(Paths::getAppLocalDirPath(), &vfsError) != SecureLinkVfs::Result::Encrypted) {
+			QMessageBox::critical(
+			    nullptr, QStringLiteral(APPLICATION_NAME),
+			    QStringLiteral("SecureLink Talk nemůže otevřít svá zašifrovaná data, protože systém "
+				               "nevydal klíč (%1).\n\nSecureLink Talk cannot open its encrypted data: "
+				               "the system did not give the key.")
+			        .arg(vfsError));
+			::exit(EXIT_FAILURE);
+		}
+	} else {
 		lDebug() << "CoreModel already exists, juste start core";
 		// CoreModel::getInstance()->getCore()->start();
 	}

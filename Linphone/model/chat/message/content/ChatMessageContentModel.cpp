@@ -20,6 +20,7 @@
 
 #include "ChatMessageContentModel.hpp"
 
+#include "model/tool/SecureLinkVfs.hpp"
 #include <QDesktopServices>
 #include <QMessageBox>
 #include <QPainter>
@@ -63,7 +64,7 @@ std::shared_ptr<ChatMessageModel> ChatMessageContentModel::getChatMessageModel()
 
 // Create a thumbnail from the first content that have a file
 void ChatMessageContentModel::createThumbnail() {
-	auto path = Utils::coreStringToAppString(mContent->getFilePath());
+	auto path = SecureLinkVfs::plainFilePath(mContent); // SecureLink: plain copy of an encrypted file
 	if (!path.isEmpty()) {
 		auto isVideo = Utils::isVideo(path);
 		emit wasDownloadedChanged(mContent, QFileInfo(path).isFile());
@@ -152,7 +153,7 @@ void ChatMessageContentModel::openFile(const QString &name, bool wasDownloaded, 
 	    ((!wasDownloaded && !mChatMessageModel->getMonitor()->isOutgoing()) || mContent->getFilePath() == "")) {
 		downloadFile(name);
 	} else {
-		QFileInfo info(Utils::coreStringToAppString(mContent->getFilePath()));
+		QFileInfo info(SecureLinkVfs::plainFilePath(mContent)); // SecureLink: plain copy of an encrypted file
 		showDirectory = showDirectory || !info.exists();
 		if (!QDesktopServices::openUrl(QUrl(
 		        QStringLiteral("file:///%1").arg(showDirectory ? info.absolutePath() : info.absoluteFilePath()))) &&
