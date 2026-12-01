@@ -63,3 +63,4 @@ linphone62*.log
 *.includes
 # SecureLink: the CI workflow
 !.github/
+/build-mac*/

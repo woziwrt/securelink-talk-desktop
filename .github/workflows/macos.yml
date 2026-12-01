@@ -13,9 +13,18 @@ on:
         description: 'Run the app on the Apple Silicon runner and sign it in with secrets.SL_SMOKE_PROV_URL (a one-time invitation of a test account)'
         type: boolean
         default: false
+      dmg_run:
+        description: 'Smoke only: test the DMG of this earlier run (run id) instead of building a new one (an hour)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read   # download the DMG of an earlier run
 
 jobs:
   dmg:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.dmg_run == '' }}
     runs-on: macos-15
     timeout-minutes: 350
     steps:
@@ -116,7 +125,7 @@ jobs:
   # post-quantum LIME keys is read on the server (securelink-user status <test account>).
   smoke-arm64:
     needs: dmg
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke }}
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.smoke && (needs.dmg.result == 'success' || needs.dmg.result == 'skipped') }}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -124,6 +133,8 @@ jobs:
         with:
           name: securelink-talk-macos
           path: dl
+          run-id: ${{ inputs.dmg_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Install from the DMG
         run: |
           uname -m
