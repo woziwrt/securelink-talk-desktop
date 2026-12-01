@@ -17,7 +17,8 @@ AbstractSettingsMenu {
         //: "Général"
         {title: qsTr("settings_general_title"), layout: "AccountSettingsGeneralLayout", model: account},
         //: "Paramètres de compte"
-        {title: qsTr("settings_account_title"), layout: "AccountSettingsParametersLayout", model: account}
+        // SecureLink: the SIP server, transport, STUN and ICE come from the circle's server – not for the user to change
+        {title: qsTr("settings_account_title"), layout: "AccountSettingsParametersLayout", model: account, visible: false}
 	]
 	Connections {
 		target: account ? account.core : null

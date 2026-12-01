@@ -7448,6 +7448,10 @@ To enable them in a commercial project, please contact us.</translation>
         <extracomment>&quot;Enregistrer&quot;</extracomment>
         <translation type="vanished">Save</translation>
     </message>
+    <message>
+        <source>settings_securelink_security_title</source>
+        <translation>Security</translation>
+    </message>
 </context>
 <context>
     <name>SoundPlayerModel</name>
