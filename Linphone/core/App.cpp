@@ -213,6 +213,10 @@ static inline QString macLaunchAgentPath() {
 bool App::autoStartEnabled() {
 	return QFileInfo::exists(macLaunchAgentPath());
 }
+#else
+bool App::autoStartEnabled() {
+	return QSettings(AutoStartSettingsFilePath, QSettings::NativeFormat).value(EXECUTABLE_NAME).isValid();
+}
 #endif // ifdef Q_OS_LINUX
 
 #ifdef Q_OS_LINUX
