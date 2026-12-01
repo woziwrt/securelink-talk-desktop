@@ -53,7 +53,7 @@ function Build($log) {
 	}
 }
 Step 'configure + build (MSI)'
-Get-ChildItem "$build\OUTPUT\Packages", $build -Include *.exe, *.msi -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'SecureLink*' } | Remove-Item -Force
+Get-ChildItem "$build\OUTPUT\Packages\*", "$build\*" -Include *.exe, *.msi -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'SecureLink*' } | Remove-Item -Force
 Configure ON; Build C:\sl\build.log
 New-Item -ItemType Directory -Force $out | Out-Null
 Get-ChildItem $out | Remove-Item -Force
