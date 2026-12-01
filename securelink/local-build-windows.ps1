@@ -53,15 +53,17 @@ function Build($log) {
 	}
 }
 Step 'configure + build (MSI)'
+Get-ChildItem "$build\OUTPUT\Packages", $build -Include *.exe, *.msi -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'SecureLink*' } | Remove-Item -Force
 Configure ON; Build C:\sl\build.log
 New-Item -ItemType Directory -Force $out | Out-Null
 Get-ChildItem $out | Remove-Item -Force
-Get-ChildItem $build -Filter *.msi | Select-Object -First 1 | Copy-Item -Destination $out
+Get-ChildItem $build -Filter *.msi | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Copy-Item -Destination $out
 
 Step 'package Setup.exe (NSIS)'
 Get-ChildItem $build -Filter *.msi | Remove-Item -Force
 Configure OFF; Build C:\sl\build-nsis.log
-$exe = Get-ChildItem "$build\OUTPUT\Packages", $build -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+# the newest one: the folders keep the installers of earlier builds (1 Dec 2026 the first one found was two builds old)
+$exe = Get-ChildItem "$build\OUTPUT\Packages", $build -Filter *.exe -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 Copy-Item $exe.FullName "$out\SecureLink-Talk-Setup.exe"
 Get-ChildItem $out -Include *.msi, *.exe -Recurse | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash + '  ' + $_.Name } | Out-File -Encoding ascii "$out\SHA256SUMS.txt"
 Get-ChildItem $out
