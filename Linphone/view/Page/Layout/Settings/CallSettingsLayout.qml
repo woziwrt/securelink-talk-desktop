@@ -72,7 +72,6 @@ AbstractSettingsLayout {
                 titleText: qsTr("settings_calls_auto_record_title")
                 propertyName: "automaticallyRecordCallsEnabled"
                 propertyOwner: SettingsCpp
-                visible: !SettingsCpp.disableCallRecordings
             }
             SwitchSetting {
                 visible: false // SecureLink: a computer answering by itself would be a microphone in the room
@@ -119,7 +118,6 @@ AbstractSettingsLayout {
             }
 			DecoratedTextField {
 				visible: false // SecureLink: no command run on a call
-				visible: !SettingsCpp.disableCommandLine
 				Layout.fillWidth: true
 				propertyName: "commandLine"
 				propertyOwner: SettingsCpp
