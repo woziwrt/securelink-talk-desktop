@@ -616,7 +616,7 @@ Item {
                                     IconLabelButton {
                                         id: addAccountButton
                                         Layout.fillWidth: true
-                                        visible: SettingsCpp.maxAccount == 0 || SettingsCpp.maxAccount > accountProxy.count
+                                        visible: false // SecureLink: a computer is added through the phone or an invitation, not here
                                         icon.width: Utils.getSizeWithScreenRatio(32)
                                         icon.height: Utils.getSizeWithScreenRatio(32)
                                         //: "Ajouter un compte"

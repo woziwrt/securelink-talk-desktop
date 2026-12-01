@@ -11,13 +11,7 @@ AbstractSettingsLayout {
 	id: mainItem
 	width: parent?.width
 	contentModel: [
-		{
-            //: Attached files
-            title: qsTr("settings_chat_attached_files_title"),
-            subTitle: "",
-			contentComponent: attachedFilesParamComp,
-			// hideTopMargin: true
-		},
+		// SecureLink: attachments are downloaded into the app's encrypted storage – no folder or switch for the user
 		{
             //: Notifications
             title: qsTr("settings_chat_notifications_title"),

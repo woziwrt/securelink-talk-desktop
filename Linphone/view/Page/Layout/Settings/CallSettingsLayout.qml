@@ -84,6 +84,7 @@ AbstractSettingsLayout {
                 propertyOwner: SettingsCpp
             }
             SwitchSetting {
+                visible: false // SecureLink: phone-like: the call window comes up (Petr: as in the phone apps)
                 Layout.fillWidth: true
                 //: "Afficher la vue d'appel en arrière-plan"
                 titleText: qsTr("settings_calls_call_view_in_background_title")
@@ -93,6 +94,7 @@ AbstractSettingsLayout {
                 propertyOwner: SettingsCpp
             }
             SwitchSetting {
+                visible: false // SecureLink: left at its default (Petr: as in the phone apps)
                 Layout.fillWidth: true
                 //: "Décroché au casque via USB/HID"
                 titleText: qsTr("settings_calls_hid_title")
@@ -102,6 +104,7 @@ AbstractSettingsLayout {
                 propertyOwner: SettingsCpp
             }
             SwitchSetting {
+                visible: false // SecureLink: left at its default (Petr: as in the phone apps)
                 //: Tonalités
                 titleText: qsTr("settings_call_enable_tones_title")
                 //: Activer les tonalités
@@ -128,6 +131,7 @@ AbstractSettingsLayout {
 				toValidate: true
 			}
 			RowLayout {
+				visible: false // SecureLink: one ringtone, as in the phone apps
 				ColumnLayout {
 					Text {
 						//: "Change ringtone"
