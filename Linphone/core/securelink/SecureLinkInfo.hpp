@@ -9,6 +9,7 @@
 #ifndef SECURELINK_INFO_H_
 #define SECURELINK_INFO_H_
 
+#include <QMap>
 #include <QObject>
 #include <QString>
 #include <QStringList>
