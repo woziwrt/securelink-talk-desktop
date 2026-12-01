@@ -75,6 +75,7 @@
 #include "core/login/LoginPage.hpp"
 #include "core/login/SecureLinkPairing.hpp"
 #include "core/lock/SecureLinkLock.hpp"
+#include "core/securelink/SecureLinkInfo.hpp"
 #include "core/notifier/Notifier.hpp"
 #include "core/participant/ParticipantDeviceProxy.hpp"
 #include "core/participant/ParticipantGui.hpp"
@@ -1069,6 +1070,13 @@ void App::initCppInterfaces() {
 		    static auto loginPage = new LoginPage();
 		    App::getInstance()->mEngine->setObjectOwnership(loginPage, QQmlEngine::CppOwnership);
 		    return loginPage;
+	    });
+	// SecureLink: "My account" connection check and the circle's contacts for Help (as the iPhone app)
+	qmlRegisterSingletonType<SecureLinkInfo>(
+	    Constants::MainQmlUri, 1, 0, "SecureLinkInfoCpp", [](QQmlEngine *engine, QJSEngine *) -> QObject * {
+		    static auto info = new SecureLinkInfo();
+		    App::getInstance()->mEngine->setObjectOwnership(info, QQmlEngine::CppOwnership);
+		    return info;
 	    });
 	// SecureLink: the app lock (PIN, Touch ID / the Mac's password)
 	qmlRegisterSingletonType<SecureLinkLock>(

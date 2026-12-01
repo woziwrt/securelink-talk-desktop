@@ -382,6 +382,26 @@
         <source>manage_account_external_link_open_error</source>
         <translation>Nelze otevřít %1</translation>
     </message>
+    <message>
+        <source>securelink_account_connection_title</source>
+        <translation>Spojení</translation>
+    </message>
+    <message>
+        <source>securelink_account_connection_subtitle</source>
+        <translation>Když něco svítí ✗, přečtěte tyto řádky správci.</translation>
+    </message>
+    <message>
+        <source>securelink_account_state</source>
+        <translation>Stav: %1</translation>
+    </message>
+    <message>
+        <source>securelink_account_checking</source>
+        <translation>Kontroluji…</translation>
+    </message>
+    <message>
+        <source>securelink_account_check</source>
+        <translation>Zkontrolovat spojení</translation>
+    </message>
 </context>
 <context>
     <name>AccountSettingsPage</name>
@@ -4337,6 +4357,22 @@ Expirace : %1</translation>
         <location filename="../../view/Page/Main/Help/HelpPage.qml" line="150"/>
         <source>help_advanced_title</source>
         <translation>Pokročilé</translation>
+    </message>
+    <message>
+        <source>securelink_help_write_support</source>
+        <translation>Napsat podpoře</translation>
+    </message>
+    <message>
+        <source>securelink_help_encryption_title</source>
+        <translation>Šifrování</translation>
+    </message>
+    <message>
+        <source>securelink_help_encryption_text</source>
+        <translation>Hovory: X448 + ML-KEM-1024 (postkvantové), hlas AES-256-GCM, bezpečnostní slovo. Zprávy: koncově, postkvantově. Spojení se serverem: TLS 1.3. Šifrování nejde vypnout.</translation>
+    </message>
+    <message>
+        <source>securelink_help_emergency_title</source>
+        <translation>Ztratíte zařízení? Volejte správci</translation>
     </message>
 </context>
 <context>
@@ -8635,6 +8671,61 @@ Failed to create 1-1 conversation with %1 !</extracomment>
     <message>
         <source>securelink_lock_mac_password</source>
         <translation>heslo Macu</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkInfo</name>
+    <message>
+        <source>securelink_check_registered</source>
+        <translation>připojeno</translation>
+    </message>
+    <message>
+        <source>securelink_check_connecting</source>
+        <translation>připojuji…</translation>
+    </message>
+    <message>
+        <source>securelink_check_failed</source>
+        <translation>selhalo</translation>
+    </message>
+    <message>
+        <source>securelink_check_not_connected</source>
+        <translation>nepřipojeno</translation>
+    </message>
+    <message>
+        <source>securelink_check_registration</source>
+        <translation>Přihlášení k serveru: %1</translation>
+    </message>
+    <message>
+        <source>securelink_check_no_account</source>
+        <translation>✗ Přihlášení k serveru: žádný účet</translation>
+    </message>
+    <message>
+        <source>securelink_check_mic_ok</source>
+        <translation>✓ Mikrofon povolen</translation>
+    </message>
+    <message>
+        <source>securelink_check_mic_denied</source>
+        <translation>✗ Mikrofon nepovolen – hovory nepůjdou</translation>
+    </message>
+    <message>
+        <source>securelink_check_version</source>
+        <translation>Verze %1</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_unknown</source>
+        <translation>✗ Server: adresa účtu neznámá</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_ok</source>
+        <translation>✓ Server %1 dosažitelný</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_error</source>
+        <translation>✗ Server %1 nedostupný: %2</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_timeout</source>
+        <translation>✗ Server %1 neodpovídá (5 s)</translation>
     </message>
 </context>
 </TS>

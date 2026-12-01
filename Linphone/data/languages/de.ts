@@ -411,6 +411,26 @@
         <source>manage_account_voicemail_title</source>
         <translation>Anrufbeantworter</translation>
     </message>
+    <message>
+        <source>securelink_account_connection_title</source>
+        <translation>Connection</translation>
+    </message>
+    <message>
+        <source>securelink_account_connection_subtitle</source>
+        <translation>If something shows ✗, read these lines to your administrator.</translation>
+    </message>
+    <message>
+        <source>securelink_account_state</source>
+        <translation>State: %1</translation>
+    </message>
+    <message>
+        <source>securelink_account_checking</source>
+        <translation>Checking…</translation>
+    </message>
+    <message>
+        <source>securelink_account_check</source>
+        <translation>Check the connection</translation>
+    </message>
 </context>
 <context>
     <name>AccountSettingsPage</name>
@@ -4840,6 +4860,22 @@ Ablauf: %1</translation>
         <source>help_troubleshooting_title</source>
         <extracomment>&quot;Dépannage&quot;</extracomment>
         <translation>Fehlerbehebung</translation>
+    </message>
+    <message>
+        <source>securelink_help_write_support</source>
+        <translation>Write to support</translation>
+    </message>
+    <message>
+        <source>securelink_help_encryption_title</source>
+        <translation>Encryption</translation>
+    </message>
+    <message>
+        <source>securelink_help_encryption_text</source>
+        <translation>Calls: X448 + ML-KEM-1024 (post-quantum), voice AES-256-GCM, security word. Messages: end-to-end, post-quantum. Connection to the server: TLS 1.3. Encryption cannot be turned off.</translation>
+    </message>
+    <message>
+        <source>securelink_help_emergency_title</source>
+        <translation>Lost a device? Call your administrator</translation>
     </message>
 </context>
 <context>
@@ -9482,6 +9518,61 @@ Error in the chat</extracomment>
     <message>
         <source>securelink_lock_mac_password</source>
         <translation>the Mac's password</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkInfo</name>
+    <message>
+        <source>securelink_check_registered</source>
+        <translation>connected</translation>
+    </message>
+    <message>
+        <source>securelink_check_connecting</source>
+        <translation>connecting…</translation>
+    </message>
+    <message>
+        <source>securelink_check_failed</source>
+        <translation>failed</translation>
+    </message>
+    <message>
+        <source>securelink_check_not_connected</source>
+        <translation>not connected</translation>
+    </message>
+    <message>
+        <source>securelink_check_registration</source>
+        <translation>Sign-in to the server: %1</translation>
+    </message>
+    <message>
+        <source>securelink_check_no_account</source>
+        <translation>✗ Sign-in to the server: no account</translation>
+    </message>
+    <message>
+        <source>securelink_check_mic_ok</source>
+        <translation>✓ Microphone allowed</translation>
+    </message>
+    <message>
+        <source>securelink_check_mic_denied</source>
+        <translation>✗ Microphone not allowed – calls will not work</translation>
+    </message>
+    <message>
+        <source>securelink_check_version</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_unknown</source>
+        <translation>✗ Server: the account's address is unknown</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_ok</source>
+        <translation>✓ Server %1 reachable</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_error</source>
+        <translation>✗ Server %1 unreachable: %2</translation>
+    </message>
+    <message>
+        <source>securelink_check_server_timeout</source>
+        <translation>✗ Server %1 does not answer (5 s)</translation>
     </message>
 </context>
 </TS>

@@ -11,6 +11,7 @@ import "qrc:/qt/qml/Linphone/view/Control/Tool/Helper/utils.js" as Utils
 
 
 AbstractMainPage {
+	Component.onCompleted: SecureLinkInfoCpp.reload() // SecureLink: the circle's contacts
 
 	id: mainItem
 	showDefaultItem: false
@@ -116,6 +117,40 @@ AbstractMainPage {
 					//: Check update
 					text: qsTr("help_check_for_update_button_label")
 					onClicked: AppCpp.checkForUpdate(true)
+				}
+			}
+			// SecureLink: as the iPhone app's Help – write to support, how it is encrypted, whom to call when a device is lost
+			HelpIconLabelButton {
+				visible: SecureLinkInfoCpp.supportEmail.length > 0
+				Layout.fillWidth: true
+				iconSource: AppIcons.envelope
+				isLink: true
+				//: "Write to support"
+				title: qsTr("securelink_help_write_support")
+				subTitle: SecureLinkInfoCpp.supportEmail
+				onClicked: Qt.openUrlExternally("mailto:" + SecureLinkInfoCpp.supportEmail + "?subject=SecureLink")
+			}
+			HelpIconLabelButton {
+				Layout.fillWidth: true
+				iconSource: AppIcons.lockSimple
+				actionable: false
+				//: "Encryption"
+				title: qsTr("securelink_help_encryption_title")
+				//: "Calls: X448 + ML-KEM-1024 (post-quantum), voice AES-256-GCM, security word. Messages: end-to-end, post-quantum. Connection to the server: TLS 1.3. Encryption cannot be turned off."
+				subTitle: qsTr("securelink_help_encryption_text")
+			}
+			HelpIconLabelButton {
+				visible: SecureLinkInfoCpp.emergencyPhone.length > 0 || SecureLinkInfoCpp.emergencyEmail.length > 0
+				Layout.fillWidth: true
+				iconSource: AppIcons.phone
+				isLink: SecureLinkInfoCpp.emergencyEmail.length > 0
+				//: "Lost a device? Call your administrator"
+				title: qsTr("securelink_help_emergency_title")
+				subTitle: [SecureLinkInfoCpp.emergencyName, SecureLinkInfoCpp.emergencyPhone, SecureLinkInfoCpp.emergencyEmail]
+					.filter(function(v) { return v.length > 0 }).join(" · ")
+				onClicked: {
+					if (SecureLinkInfoCpp.emergencyEmail.length > 0)
+						Qt.openUrlExternally("mailto:" + SecureLinkInfoCpp.emergencyEmail + "?subject=SecureLink")
 				}
 			}
 			HelpIconLabelButton {

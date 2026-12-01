@@ -16,6 +16,14 @@ AbstractSettingsLayout {
 	width: parent?.width
 	contentModel: [
 		{
+			// SecureLink: as "My account" on the iPhone – what is true now and a check to read out to the administrator
+			//: "Connection"
+			title: qsTr("securelink_account_connection_title"),
+			//: "If something shows ✗, read these lines to your administrator."
+			subTitle: qsTr("securelink_account_connection_subtitle"),
+			contentComponent: secureLinkCheckComponent
+		},
+		{
             //: "Détails"
             title: qsTr("manage_account_details_title"),
             //: Éditer les informations de votre compte.
@@ -90,6 +98,40 @@ AbstractSettingsLayout {
 		}
 	}
 
+	Component {
+		id: secureLinkCheckComponent
+		ColumnLayout {
+			spacing: Utils.getSizeWithScreenRatio(12)
+			Text {
+				Layout.fillWidth: true
+				wrapMode: Text.WordWrap
+				//: "State: %1"
+				text: qsTr("securelink_account_state").arg(account?.core.humaneReadableRegistrationState ?? "")
+				font: Typography.p1
+			}
+			MediumButton {
+				style: ButtonStyle.main
+				enabled: !SecureLinkInfoCpp.checking
+				text: SecureLinkInfoCpp.checking
+					//: "Checking…"
+					? qsTr("securelink_account_checking")
+					//: "Check the connection"
+					: qsTr("securelink_account_check")
+				onClicked: SecureLinkInfoCpp.runCheck()
+			}
+			Repeater {
+				model: SecureLinkInfoCpp.checkLines
+				delegate: Text {
+					required property string modelData
+					Layout.fillWidth: true
+					wrapMode: Text.WordWrap
+					text: modelData
+					color: modelData.startsWith("✗") ? DefaultStyle.danger_500_main : DefaultStyle.main2_600
+					font: Typography.p1
+				}
+			}
+		}
+	}
 	Component {
 		id: callForwardingComponent
 		ExternalSettingsLink {
