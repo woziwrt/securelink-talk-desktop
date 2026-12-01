@@ -29,6 +29,9 @@ for arch in arm64 x86_64; do
 	cmp -s "$cache/rnnoise_data-$model.tar.gz" "$d/rnnoise_data-$model.tar.gz" || cp "$cache/rnnoise_data-$model.tar.gz" "$d/"
 done
 
+# the version comes from git describe at configure time: configure again on every run, or the DMG keeps the name
+# of the first build (1 Dec 2026)
+if [ -f "$build/build.ninja" ]; then cmake "$build" > /dev/null; fi
 if [ ! -f "$build/build.ninja" ]; then
 	cmake -S . -B "$build" -G Ninja \
 		-DCMAKE_BUILD_TYPE=Release \
