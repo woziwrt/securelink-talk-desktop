@@ -507,13 +507,25 @@ void App::connectCoreModel() {
 					            .arg(Utils::coreStringToAppString(url))
 					            //: Download it !
 					            .arg(tr("info_popup_new_version_download_label"));
-					    Utils::showInformationPopup(
-					        //: New version available !
-					        tr("info_popup_new_version_available_title"),
-					        //: A new version of Linphone (%1) is available. %2
-					        tr("info_popup_new_version_available_message")
-					            .arg(Utils::coreStringToAppString(version))
-					            .arg(downloadLink));
+					    QString message = tr("info_popup_new_version_available_message")
+					                          .arg(Utils::coreStringToAppString(version))
+					                          .arg(downloadLink);
+					    auto show = [message]() {
+						    Utils::showInformationPopup(
+						        //: New version available !
+						        tr("info_popup_new_version_available_title"),
+						        //: A new version of Linphone (%1) is available. %2
+						        message);
+					    };
+					    // SecureLink: the app usually runs hidden in the tray – the offer waits until the window is opened
+					    if (!checkRequestedByUser && mMainWindow && !mMainWindow->isVisible()) {
+						    auto connection = std::make_shared<QMetaObject::Connection>();
+						    *connection = connect(mMainWindow, &QWindow::visibleChanged, this, [connection, show](bool visible) {
+							    if (!visible) return;
+							    disconnect(*connection);
+							    QTimer::singleShot(1500, show); // after the window (and a possible lock screen) is up
+						    });
+					    } else show();
 					    break;
 				    }
 				    case linphone::VersionUpdateCheckResult::UpToDate:
