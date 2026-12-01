@@ -24,7 +24,8 @@ AbstractSettingsMenu {
         //: "Affichage"
         //{title: qsTr("settings_user_interface_title"), layout: "DisplaySettingsLayout"},
         //: "Security"
-        // {title: qsTr("settings_security_title"), layout: "SecuritySettingsLayout"},
+        // SecureLink: the app lock (PIN, Touch ID) – the file encryption switch of Linphone is gone, files are always encrypted
+        {title: qsTr("settings_security_title"), layout: "SecuritySettingsLayout"},
         //: "Réseau"
         {title: qsTr("settings_network_title"), layout: "NetworkSettingsLayout"},
         //: "Paramètres avancés"

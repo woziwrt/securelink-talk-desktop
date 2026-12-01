@@ -5393,6 +5393,26 @@ Expiration : %1</translation>
         <extracomment>&quot;Erreur dans le code de validation&quot;</extracomment>
         <translation>Error in validation code</translation>
     </message>
+    <message>
+        <source>securelink_lock_title</source>
+        <translation>SecureLink is locked</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_placeholder</source>
+        <translation>PIN</translation>
+    </message>
+    <message>
+        <source>securelink_lock_unlock</source>
+        <translation>Unlock</translation>
+    </message>
+    <message>
+        <source>securelink_lock_unlock_with</source>
+        <translation>Unlock with %1</translation>
+    </message>
+    <message>
+        <source>securelink_lock_blocked_countdown</source>
+        <translation>Too many wrong PINs. Try again in %1 s.</translation>
+    </message>
 </context>
 <context>
     <name>ManageParticipants</name>
@@ -7178,6 +7198,54 @@ To enable them in a commercial project, please contact us.</translation>
         <source>settings_security_enable_vfs_subtitle</source>
         <extracomment>&quot;Attention, vous ne pourrez pas revenir en arrière !&quot;</extracomment>
         <translation>Warning: once enabled it can&apos;t be disabled!</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_title</source>
+        <translation>App lock</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_subtitle</source>
+        <translation>Locks at start, after 5 minutes without mouse or keyboard and when the screen locks. Files on this computer are always encrypted.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_pin</source>
+        <translation>The app is locked with your SecureLink PIN.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_system</source>
+        <translation>The app is locked with %1.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_off</source>
+        <translation>The app lock is off.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_new_pin</source>
+        <translation>New SecureLink PIN (4–8 digits)</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_pin_again</source>
+        <translation>PIN again</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_set_pin</source>
+        <translation>Lock with this PIN</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_use_system</source>
+        <translation>Lock with %1 instead</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_now</source>
+        <translation>Lock now</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_off</source>
+        <translation>Turn the lock off</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_placeholder</source>
+        <translation>PIN</translation>
     </message>
 </context>
 <context>
@@ -9298,6 +9366,41 @@ Error in the chat</extracomment>
     <message>
         <source>securelink_pairing_no_server</source>
         <translation>The circle's server did not answer. Check the circle name and the connection.</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkLock</name>
+    <message>
+        <source>securelink_lock_pin_format</source>
+        <translation>The PIN has 4 to 8 digits.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_mismatch</source>
+        <translation>The two PINs differ.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_system_setup_reason</source>
+        <translation>turn on the app lock</translation>
+    </message>
+    <message>
+        <source>securelink_lock_system_unlock_reason</source>
+        <translation>unlock SecureLink</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_blocked</source>
+        <translation>Too many wrong PINs. Try again in a minute.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_wrong</source>
+        <translation>Wrong PIN.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_touch_id</source>
+        <translation>Touch ID</translation>
+    </message>
+    <message>
+        <source>securelink_lock_mac_password</source>
+        <translation>the Mac's password</translation>
     </message>
 </context>
 </TS>

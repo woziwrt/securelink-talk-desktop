@@ -6,6 +6,7 @@ import Linphone
 import UtilsCpp
 import SettingsCpp
 import 'qrc:/qt/qml/Linphone/view/Control/Tool/Helper/utils.js' as Utils
+import 'qrc:/qt/qml/Linphone/view/Style/buttonStyle.js' as ButtonStyle
 
 AbstractWindow {
 	id: mainWindow
@@ -359,4 +360,100 @@ AbstractWindow {
 		}
 	}
 
+
+	// SecureLink: the app lock (SecureLinkLock) covers everything in this window until the owner unlocks
+	Rectangle {
+		id: lockScreen
+		anchors.fill: parent
+		z: 100000
+		visible: SecureLinkLockCpp.locked
+		color: DefaultStyle.grey_0
+		onVisibleChanged: {
+			if (visible) {
+				pinInput.text = ""
+				SecureLinkLockCpp.clearError()
+				if (SecureLinkLockCpp.mode === "system" && mainWindow.active) SecureLinkLockCpp.unlockWithSystem()
+				else pinInput.forceActiveFocus()
+			}
+		}
+		Connections {
+			target: mainWindow
+			function onActiveChanged() {
+				if (mainWindow.active && lockScreen.visible && SecureLinkLockCpp.mode === "system")
+					SecureLinkLockCpp.unlockWithSystem()
+			}
+		}
+		// nothing under the lock takes a click, a scroll or a key
+		MouseArea {
+			anchors.fill: parent
+			hoverEnabled: true
+			acceptedButtons: Qt.AllButtons
+			onWheel: (wheel) => wheel.accepted = true
+		}
+		ColumnLayout {
+			anchors.centerIn: parent
+			spacing: Utils.getSizeWithScreenRatio(20)
+			Image {
+				Layout.alignment: Qt.AlignHCenter
+				source: AppIcons.splashscreenLogo
+				sourceSize.width: Utils.getSizeWithScreenRatio(160)
+				sourceSize.height: Utils.getSizeWithScreenRatio(160)
+				Layout.preferredWidth: Utils.getSizeWithScreenRatio(160)
+				Layout.preferredHeight: Utils.getSizeWithScreenRatio(160)
+			}
+			Text {
+				Layout.alignment: Qt.AlignHCenter
+				//: "SecureLink is locked"
+				text: qsTr("securelink_lock_title")
+				font {
+					pixelSize: Typography.h3.pixelSize
+					weight: Typography.h3.weight
+				}
+			}
+			TextField {
+				id: pinInput
+				visible: SecureLinkLockCpp.mode === "pin"
+				Layout.alignment: Qt.AlignHCenter
+				Layout.preferredWidth: Utils.getSizeWithScreenRatio(240)
+				hidden: true
+				enabled: SecureLinkLockCpp.blockedSeconds <= 0
+				//: "PIN"
+				placeholderText: qsTr("securelink_lock_pin_placeholder")
+				accessibleName: qsTr("securelink_lock_pin_placeholder")
+				validator: RegularExpressionValidator { regularExpression: /[0-9]{0,8}/ }
+				Keys.onReturnPressed: unlockPinButton.clicked()
+				Keys.onEnterPressed: unlockPinButton.clicked()
+			}
+			BigButton {
+				id: unlockPinButton
+				visible: SecureLinkLockCpp.mode === "pin"
+				Layout.alignment: Qt.AlignHCenter
+				enabled: SecureLinkLockCpp.blockedSeconds <= 0
+				style: ButtonStyle.main
+				//: "Unlock"
+				text: qsTr("securelink_lock_unlock")
+				onClicked: {
+					if (!SecureLinkLockCpp.unlockWithPin(pinInput.text)) pinInput.text = ""
+				}
+			}
+			BigButton {
+				visible: SecureLinkLockCpp.mode === "system"
+				Layout.alignment: Qt.AlignHCenter
+				style: ButtonStyle.main
+				//: "Unlock with %1" (Touch ID / the Mac's password)
+				text: qsTr("securelink_lock_unlock_with").arg(SecureLinkLockCpp.systemName)
+				onClicked: SecureLinkLockCpp.unlockWithSystem()
+			}
+			Text {
+				Layout.alignment: Qt.AlignHCenter
+				visible: text.length > 0
+				color: DefaultStyle.danger_500_main
+				text: SecureLinkLockCpp.blockedSeconds > 0
+					//: "Too many wrong PINs. Try again in %1 s."
+					? qsTr("securelink_lock_blocked_countdown").arg(SecureLinkLockCpp.blockedSeconds)
+					: SecureLinkLockCpp.error
+				font.pixelSize: Typography.p1.pixelSize
+			}
+		}
+	}
 }

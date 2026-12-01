@@ -74,6 +74,7 @@
 #include "core/logger/QtLogger.hpp"
 #include "core/login/LoginPage.hpp"
 #include "core/login/SecureLinkPairing.hpp"
+#include "core/lock/SecureLinkLock.hpp"
 #include "core/notifier/Notifier.hpp"
 #include "core/participant/ParticipantDeviceProxy.hpp"
 #include "core/participant/ParticipantGui.hpp"
@@ -967,6 +968,8 @@ void App::initCore() {
 								                Qt::SingleShotConnection);
 							        }
 						        }
+						        // SecureLink: the app lock reads its settings now and covers the window before it shows
+						        SecureLinkLock::getInstance()->start();
 						        if (mSettings->autoCheckForUpdateOnStart()) checkForUpdate();
 						        // SecureLink: the app runs for weeks in the tray – look for a newer version once a day too
 						        static QTimer *dailyUpdateCheck = nullptr;
@@ -1054,6 +1057,13 @@ void App::initCppInterfaces() {
 		    static auto loginPage = new LoginPage();
 		    App::getInstance()->mEngine->setObjectOwnership(loginPage, QQmlEngine::CppOwnership);
 		    return loginPage;
+	    });
+	// SecureLink: the app lock (PIN, Touch ID / the Mac's password)
+	qmlRegisterSingletonType<SecureLinkLock>(
+	    Constants::MainQmlUri, 1, 0, "SecureLinkLockCpp", [](QQmlEngine *engine, QJSEngine *) -> QObject * {
+		    auto lock = SecureLinkLock::getInstance();
+		    App::getInstance()->mEngine->setObjectOwnership(lock, QQmlEngine::CppOwnership);
+		    return lock;
 	    });
 	// SecureLink: sign this computer in as another device, approved by the owner's phone
 	qmlRegisterSingletonType<SecureLinkPairing>(

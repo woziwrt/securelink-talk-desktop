@@ -30,6 +30,7 @@
 #include <QTimer>
 
 #include "Notifier.hpp"
+#include "core/lock/SecureLinkLock.hpp"
 #ifdef Q_OS_WIN
 #include "WindowsNotificationBackend.hpp"
 #elif defined(Q_OS_LINUX)
@@ -490,6 +491,14 @@ void Notifier::notifyReceivedMessages(const std::shared_ptr<linphone::ChatRoom> 
 			map["chatRoomName"] = chatCore->getTitle();
 			map["chatRoomAddress"] = chatCore->getChatRoomAddress();
 			map["avatarUri"] = chatCore->getAvatarUri();
+			// SecureLink: while the app is locked a notification does not tell who wrote
+			if (SecureLinkLock::getInstance()->isLocked()) {
+				map["message"] = tr("new_chat_room_message");
+				map["remoteAddress"] = QStringLiteral("SecureLink");
+				map["chatRoomName"] = QStringLiteral("SecureLink");
+				map["chatRoomAddress"] = QString();
+				map["avatarUri"] = QString();
+			}
 			map["isGroupChat"] = chatCore->isGroupChat();
 			map["chat"] = QVariant::fromValue(chatCore ? new ChatGui(chatCore) : nullptr);
 			CREATE_NOTIFICATION(AbstractNotificationBackend::ReceivedMessage, map, 10000);

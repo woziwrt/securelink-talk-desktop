@@ -4931,6 +4931,26 @@ Expirace : %1</translation>
         <source>cancel</source>
         <translation>Zrušit</translation>
     </message>
+    <message>
+        <source>securelink_lock_title</source>
+        <translation>SecureLink je zamčený</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_placeholder</source>
+        <translation>PIN</translation>
+    </message>
+    <message>
+        <source>securelink_lock_unlock</source>
+        <translation>Odemknout</translation>
+    </message>
+    <message>
+        <source>securelink_lock_unlock_with</source>
+        <translation>Odemknout – %1</translation>
+    </message>
+    <message>
+        <source>securelink_lock_blocked_countdown</source>
+        <translation>Příliš mnoho chybných PINů. Znovu za %1 s.</translation>
+    </message>
 </context>
 <context>
     <name>ManageParticipants</name>
@@ -6296,6 +6316,54 @@ Chcete-li je povolit v komerčním projektu, kontaktujte nás.</translation>
         <source>settings_security_enable_vfs_subtitle</source>
         <extracomment>&quot;Attention, vous ne pourrez pas revenir en arrière !&quot;</extracomment>
         <translation>Upozornění: Jakmile je tato funkce jednou povolena, nelze ji vypnout!</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_title</source>
+        <translation>Zámek aplikace</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_subtitle</source>
+        <translation>Zamkne se při spuštění, po 5 minutách bez myši a klávesnice a při zamčení obrazovky. Soubory na tomto počítači jsou vždy šifrované.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_pin</source>
+        <translation>Aplikace se zamyká vaším PINem SecureLinku.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_system</source>
+        <translation>Aplikace se zamyká přes %1.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_state_off</source>
+        <translation>Zámek aplikace je vypnutý.</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_new_pin</source>
+        <translation>Nový PIN SecureLinku (4–8 číslic)</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_pin_again</source>
+        <translation>PIN znovu</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_set_pin</source>
+        <translation>Zamykat tímto PINem</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_use_system</source>
+        <translation>Zamykat raději přes %1</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_now</source>
+        <translation>Zamknout teď</translation>
+    </message>
+    <message>
+        <source>settings_securelink_lock_off</source>
+        <translation>Vypnout zámek</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_placeholder</source>
+        <translation>PIN</translation>
     </message>
 </context>
 <context>
@@ -8528,6 +8596,41 @@ Failed to create 1-1 conversation with %1 !</extracomment>
     <message>
         <source>securelink_pairing_no_server</source>
         <translation>Server okruhu neodpověděl. Zkontrolujte název okruhu a připojení.</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkLock</name>
+    <message>
+        <source>securelink_lock_pin_format</source>
+        <translation>PIN má 4 až 8 číslic.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_mismatch</source>
+        <translation>Zadané PINy se neshodují.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_system_setup_reason</source>
+        <translation>zapnout zámek aplikace</translation>
+    </message>
+    <message>
+        <source>securelink_lock_system_unlock_reason</source>
+        <translation>odemknout SecureLink</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_blocked</source>
+        <translation>Příliš mnoho chybných PINů. Zkuste to znovu za minutu.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_pin_wrong</source>
+        <translation>Chybný PIN.</translation>
+    </message>
+    <message>
+        <source>securelink_lock_touch_id</source>
+        <translation>Touch ID</translation>
+    </message>
+    <message>
+        <source>securelink_lock_mac_password</source>
+        <translation>heslo Macu</translation>
     </message>
 </context>
 </TS>

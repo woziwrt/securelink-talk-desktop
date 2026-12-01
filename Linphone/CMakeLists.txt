@@ -238,6 +238,7 @@ if(WIN32)
 elseif (APPLE)
 	target_link_libraries(${TARGET_NAME} PUBLIC "-framework Cocoa" "-framework IOKit" "-framework AVFoundation" "-framework ScreenCaptureKit")
 	target_link_libraries(${TARGET_NAME} PUBLIC "-framework Security") # SecureLink: file encryption key in the Keychain
+	target_link_libraries(${TARGET_NAME} PUBLIC "-framework LocalAuthentication") # SecureLink: app lock (Touch ID / password)
 endif()
 
 

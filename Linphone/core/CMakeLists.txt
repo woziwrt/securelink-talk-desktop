@@ -47,6 +47,7 @@ list(APPEND _LINPHONEAPP_SOURCES
 	core/logger/QtLogger.cpp
 	core/login/LoginPage.cpp
 	core/login/SecureLinkPairing.cpp
+	core/lock/SecureLinkLock.cpp
 	core/notifier/Notifier.cpp
 	core/notifier/AbstractNotificationBackend.cpp
 	core/path/Paths.cpp
@@ -150,6 +151,8 @@ if(APPLE)
 	list(APPEND _LINPHONEAPP_SOURCES core/event-count-notifier/EventCountNotifierMacOs.m)
 	# TLS 1.3 to our servers: NSURLSession (Qt's Secure Transport backend stops at TLS 1.2)
 	list(APPEND _LINPHONEAPP_SOURCES core/login/SecureLinkHttpMacOs.mm)
+	# the app lock: Touch ID / the Mac's password, screen lock and sleep
+	list(APPEND _LINPHONEAPP_SOURCES core/lock/SecureLinkLockMacOs.mm)
 else()
 	list(APPEND _LINPHONEAPP_SOURCES core/event-count-notifier/EventCountNotifierSystemTrayIcon.cpp)
 	list(APPEND _LINPHONEAPP_SOURCES core/login/SecureLinkHttp.cpp)
