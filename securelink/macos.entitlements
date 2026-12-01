@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SecureLink Talk for macOS, hardened runtime (Developer ID): only what the app needs -->
+<plist version="1.0">
+<dict>
+	<!-- calls -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- the QML engine compiles JavaScript to machine code -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- start at login and notifications go through Apple events (NSAppleEventsUsageDescription) -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>

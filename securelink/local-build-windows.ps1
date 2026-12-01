@@ -3,7 +3,9 @@
 # always builds everything, ~50 min). Output: C:\sl\out (Setup.exe, .msi, SHA256SUMS.txt), log C:\sl\build.log.
 # Usage (elevated or SYSTEM): powershell -ExecutionPolicy Bypass -File C:\sl\src\securelink\local-build-windows.ps1 [-Pull] [-Clean]
 param([switch]$Pull, [switch]$Clean)
-$ErrorActionPreference = 'Stop'
+# Continue: Windows PowerShell 5 turns any stderr line of a native tool (a CMake warning) into a terminating error
+# with Stop. Native steps are checked by their exit code instead.
+$ErrorActionPreference = 'Continue'
 $src = 'C:\sl\src'; $build = 'C:\b'; $out = 'C:\sl\out'
 Start-Transcript C:\sl\build-run.log
 function Step($t) { Write-Host "=== $(Get-Date -Format HH:mm:ss) $t" }
@@ -25,6 +27,7 @@ if (-not (Test-Path external\linphone-sdk\CMakeLists.txt)) {
 	git submodule update --init external/linphone-sdk
 	git -C external/linphone-sdk fetch --tags --quiet origin
 	git -C external/linphone-sdk submodule update --init --recursive --jobs 8
+	if ($LASTEXITCODE -ne 0) { throw 'SDK submodules failed' }
 }
 Step 'SecureLink SDK patches'
 & 'C:\Program Files\Git\bin\bash.exe' securelink/apply-sdk.sh
