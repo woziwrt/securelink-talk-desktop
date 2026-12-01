@@ -30,6 +30,7 @@
 #include <QQuickWindow>
 #include <QSysInfo>
 #include <QTimer>
+#include <QUrl>
 
 #include "core/App.hpp"
 #include "core/notifier/Notifier.hpp"
@@ -88,6 +89,20 @@ static void keepRegistrationAtQuit(const std::shared_ptr<linphone::Account> &acc
 	        << "stays registered when the app quits";
 }
 
+// SecureLink: new versions come from the circle's own server (instalator files/desktop-update.php), the address the app
+// already uses for its contact directory ([misc] contacts-vcard-list = https://<web host>/dir). Only our servers.
+static void pointUpdateCheckAtCircle(const std::shared_ptr<linphone::Config> &config) {
+	if (!config) return;
+	QUrl dir(Utils::coreStringToAppString(config->getString("misc", "contacts-vcard-list", "")));
+	QString host = dir.host().toLower();
+	if (dir.scheme() != "https" || !(host == "securelink.cc" || host.endsWith(".securelink.cc"))) return;
+	QString root = "https://" + host + (dir.port() > 0 ? ":" + QString::number(dir.port()) : QString()) + "/desktop";
+	if (Utils::coreStringToAppString(config->getString("misc", "version_check_url_root", "")) != root) {
+		config->setString("misc", "version_check_url_root", Utils::appStringToCoreString(root));
+		lInfo() << "[SecureLink] updates are checked at" << root;
+	}
+}
+
 void CoreModel::start() {
 	setPathBeforeCreation();
 	mCore =
@@ -110,6 +125,7 @@ void CoreModel::start() {
 	mCore->start();
 	for (const auto &account : mCore->getAccountList())
 		keepRegistrationAtQuit(account);
+	pointUpdateCheckAtCircle(mCore->getConfig());
 	migrate();
 	setPathAfterStart();
 	if (SettingsModel::clearLocalLdapFriendsUponStartup(config)) {
@@ -460,6 +476,7 @@ bool CoreModel::isCheckVersionRequestedByUser() const {
 void CoreModel::onAccountAdded(const std::shared_ptr<linphone::Core> &core,
                                const std::shared_ptr<linphone::Account> &account) {
 	keepRegistrationAtQuit(account); // a new sign-in: invitation link or pairing with the phone
+	pointUpdateCheckAtCircle(core->getConfig());
 	emit accountAdded(core, account);
 }
 void CoreModel::onAccountRemoved(const std::shared_ptr<linphone::Core> &core,

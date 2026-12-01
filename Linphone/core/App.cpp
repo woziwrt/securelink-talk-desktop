@@ -488,12 +488,19 @@ void App::connectCoreModel() {
 		    mCoreModelConnection->invokeToCore([this, result, version, url, checkRequestedByUser] {
 			    switch (result) {
 				    case linphone::VersionUpdateCheckResult::Error:
+					    // SecureLink: the automatic check (start, once a day) stays silent – a circle server without
+					    // updates or no network is no news for the user
+					    if (!checkRequestedByUser) break;
 					    Utils::showInformationPopup(tr("info_popup_error_title"),
 					                                //: An error occured while trying to check update. Please
 					                                //: try again later or contact support team.
 					                                tr("info_popup_error_checking_update"), false);
 					    break;
 				    case linphone::VersionUpdateCheckResult::NewVersionAvailable: {
+					    // SecureLink: the daily check tells about one version once
+					    static QString announced;
+					    if (!checkRequestedByUser && announced == Utils::coreStringToAppString(version)) break;
+					    announced = Utils::coreStringToAppString(version);
 					    QString downloadLink =
 					        QStringLiteral("<a href='%1'><font color='DefaultStyle.main2_600'>%2</a>")
 					            .arg(Utils::coreStringToAppString(url))
@@ -961,6 +968,16 @@ void App::initCore() {
 							        }
 						        }
 						        if (mSettings->autoCheckForUpdateOnStart()) checkForUpdate();
+						        // SecureLink: the app runs for weeks in the tray – look for a newer version once a day too
+						        static QTimer *dailyUpdateCheck = nullptr;
+						        if (!dailyUpdateCheck) {
+							        dailyUpdateCheck = new QTimer(this);
+							        dailyUpdateCheck->setInterval(24 * 3600 * 1000);
+							        connect(dailyUpdateCheck, &QTimer::timeout, this, [this] {
+								        if (mSettings->autoCheckForUpdateOnStart()) checkForUpdate();
+							        });
+							        dailyUpdateCheck->start();
+						        }
 						        if (!startHidden) {
 							        window->show();
 							        window->requestActivate();
