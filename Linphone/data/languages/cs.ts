@@ -6474,6 +6474,10 @@ Chcete-li je povolit v komerčním projektu, kontaktujte nás.</translation>
         <extracomment>&quot;Paramètres avancés&quot;</extracomment>
         <translation>Rozšířené parametry</translation>
     </message>
+    <message>
+        <source>settings_securelink_security_title</source>
+        <translation>Zabezpečení</translation>
+    </message>
 </context>
 <context>
     <name>Sticker</name>

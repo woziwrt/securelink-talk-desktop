@@ -7412,6 +7412,10 @@ Pour les activer dans un projet commercial, merci de nous contacter.</translatio
         <extracomment>&quot;Enregistrer&quot;</extracomment>
         <translation type="vanished">Enregistrer</translation>
     </message>
+    <message>
+        <source>settings_securelink_security_title</source>
+        <translation>Security</translation>
+    </message>
 </context>
 <context>
     <name>SoundPlayerModel</name>

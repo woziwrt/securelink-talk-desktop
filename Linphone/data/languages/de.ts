@@ -7535,6 +7535,10 @@ Um sie in einem kommerziellen Projekt zu aktivieren, kontaktieren Sie uns bitte.
         <extracomment>&quot;Enregistrer&quot;</extracomment>
         <translation type="vanished">Speichern</translation>
     </message>
+    <message>
+        <source>settings_securelink_security_title</source>
+        <translation>Security</translation>
+    </message>
 </context>
 <context>
     <name>SoundPlayerModel</name>
