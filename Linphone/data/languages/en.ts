@@ -820,8 +820,8 @@
     <message>
         <location filename="../../core/App.cpp" line="1254"/>
         <source>command_line_option_config_to_fetch</source>
-        <extracomment>&quot;Specify the linphone configuration file to be fetched. It will be merged with the current configuration.&quot;</extracomment>
-        <translation>Specify the linphone configuration file to be fetched. It will be merged with the current configuration.</translation>
+        <extracomment>&quot;Specify the configuration file to be fetched. It will be merged with the current configuration.&quot;</extracomment>
+        <translation>Specify the configuration file to be fetched. It will be merged with the current configuration.</translation>
     </message>
     <message>
         <location filename="../../core/App.cpp" line="1256"/>
@@ -2212,7 +2212,7 @@
         <location filename="../../view/Page/Layout/Settings/CarddavSettingsLayout.qml" line="20"/>
         <source>settings_contacts_carddav_subtitle</source>
         <extracomment>&quot;Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts Linphone avec un carnet d’adresse tiers.&quot;</extracomment>
-        <translation>Add a CardDAV address book to sync your Linphone contacts with a third-party address book.</translation>
+        <translation>Add a CardDAV address book to sync your contacts with a third-party address book.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/CarddavSettingsLayout.qml" line="32"/>
@@ -3853,7 +3853,7 @@ You are about to call &quot;%1&quot; do you want to continue?</translation>
     <message>
         <location filename="../../view/Page/Layout/Settings/ContactsSettingsLayout.qml" line="22"/>
         <source>settings_contacts_carddav_subtitle</source>
-        <translation>Add a CardDAV address book to sync your Linphone contacts with a third-party address book.</translation>
+        <translation>Add a CardDAV address book to sync your contacts with a third-party address book.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/ContactsSettingsLayout.qml" line="42"/>
@@ -6938,7 +6938,7 @@ To enable them in a commercial project, please contact us.</translation>
         <location filename="../../view/Page/Form/Login/SIPLoginPage.qml" line="136"/>
         <source>assistant_third_party_sip_account_create_linphone_account</source>
         <extracomment>&quot;Créer un compte linphone&quot;</extracomment>
-        <translation>Create a linphone account</translation>
+        <translation>Create an account</translation>
     </message>
     <message>
         <location filename="../../view/Page/Form/Login/SIPLoginPage.qml" line="148"/>
@@ -7146,7 +7146,7 @@ To enable them in a commercial project, please contact us.</translation>
         <location filename="../../view/Page/Form/Security/SecurityModePage.qml" line="59"/>
         <source>manage_account_e2e_encrypted_mode_interoperable_summary</source>
         <extracomment>&quot;Ce mode vous permet de profiter de toute les fonctionnalités de Linphone, toute en restant interopérable avec n’importe qu’elle autre service SIP.&quot;</extracomment>
-        <translation>This mode allows you to benefit from all the features of Linphone, while remaining interoperable with any other SIP service.</translation>
+        <translation>This mode allows you to benefit from all the features of SecureLink Talk, while remaining interoperable with any other SIP service.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Form/Security/SecurityModePage.qml" line="79"/>

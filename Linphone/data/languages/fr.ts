@@ -360,7 +360,7 @@
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="280"/>
         <source>manage_account_delete_message</source>
-        <translation>Votre compte sera retiré de ce client linphone, mais vous restez connecté sur vos autres clients</translation>
+        <translation>Votre compte sera retiré de cet ordinateur ; vos autres appareils restent connectés.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="300"/>
@@ -371,8 +371,8 @@
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="302"/>
         <source>manage_account_dialog_remove_account_message</source>
-        <extracomment>Si vous souhaitez supprimer définitivement votre compte rendez-vous sur : https://subscribe.linphone.org</extracomment>
-        <translation>Si vous souhaitez supprimer définitivement votre compte rendez-vous sur : https://subscribe.linphone.org</translation>
+        <extracomment>Pour supprimer le compte lui-même, adressez-vous à l’administrateur de votre cercle.</extracomment>
+        <translation>Pour supprimer le compte lui-même, adressez-vous à l’administrateur de votre cercle.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/AccountSettingsGeneralLayout.qml" line="75"/>
@@ -775,7 +775,7 @@
         <location filename="../../core/App.cpp" line="519"/>
         <source>info_popup_new_version_available_message</source>
         <extracomment>A new version of Linphone (%1) is available. %2</extracomment>
-        <translation type="unfinished">Une nouvelle version de Linphone (%1) est disponible. %2</translation>
+        <translation>Une nouvelle version de SecureLink Talk (%1) est disponible. %2</translation>
     </message>
     <message>
         <location filename="../../core/App.cpp" line="527"/>
@@ -820,8 +820,8 @@
     <message>
         <location filename="../../core/App.cpp" line="1254"/>
         <source>command_line_option_config_to_fetch</source>
-        <extracomment>&quot;Specify the linphone configuration file to be fetched. It will be merged with the current configuration.&quot;</extracomment>
-        <translation>Specify the linphone configuration file to be fetched. It will be merged with the current configuration.</translation>
+        <extracomment>&quot;Fichier de configuration à récupérer. It will be merged with the current configuration.&quot;</extracomment>
+        <translation>Fichier de configuration à récupérer. It will be merged with the current configuration.</translation>
     </message>
     <message>
         <location filename="../../core/App.cpp" line="1256"/>
@@ -2211,8 +2211,8 @@
     <message>
         <location filename="../../view/Page/Layout/Settings/CarddavSettingsLayout.qml" line="20"/>
         <source>settings_contacts_carddav_subtitle</source>
-        <extracomment>&quot;Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts Linphone avec un carnet d’adresse tiers.&quot;</extracomment>
-        <translation>Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts Linphone avec un carnet d’adresse tiers.</translation>
+        <extracomment>&quot;Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts avec un carnet d’adresse tiers.&quot;</extracomment>
+        <translation>Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts avec un carnet d’adresse tiers.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/CarddavSettingsLayout.qml" line="32"/>
@@ -3853,7 +3853,7 @@ Vous êtes sur le point d’appeler “%1” voulez vous continuer ?</translatio
     <message>
         <location filename="../../view/Page/Layout/Settings/ContactsSettingsLayout.qml" line="22"/>
         <source>settings_contacts_carddav_subtitle</source>
-        <translation>Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts Linphone avec un carnet d’adresse tiers.</translation>
+        <translation>Ajouter un carnet d’adresse CardDAV pour synchroniser vos contacts avec un carnet d’adresse tiers.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Layout/Settings/ContactsSettingsLayout.qml" line="42"/>
@@ -6902,7 +6902,7 @@ Pour les activer dans un projet commercial, merci de nous contacter.</translatio
         <location filename="../../view/Page/Form/Login/SIPLoginPage.qml" line="136"/>
         <source>assistant_third_party_sip_account_create_linphone_account</source>
         <extracomment>&quot;Créer un compte linphone&quot;</extracomment>
-        <translation>Créer un compte linphone</translation>
+        <translation>Créer un compte</translation>
     </message>
     <message>
         <location filename="../../view/Page/Form/Login/SIPLoginPage.qml" line="148"/>
@@ -7109,8 +7109,8 @@ Pour les activer dans un projet commercial, merci de nous contacter.</translatio
     <message>
         <location filename="../../view/Page/Form/Security/SecurityModePage.qml" line="59"/>
         <source>manage_account_e2e_encrypted_mode_interoperable_summary</source>
-        <extracomment>&quot;Ce mode vous permet de profiter de toute les fonctionnalités de Linphone, toute en restant interopérable avec n’importe qu’elle autre service SIP.&quot;</extracomment>
-        <translation>Ce mode vous permet de profiter de toute les fonctionnalités de Linphone, toute en restant interopérable avec n’importe qu’elle autre service SIP.</translation>
+        <extracomment>&quot;Ce mode vous permet de profiter de toute les fonctionnalités de SecureLink Talk, toute en restant interopérable avec n’importe qu’elle autre service SIP.&quot;</extracomment>
+        <translation>Ce mode vous permet de profiter de toute les fonctionnalités de SecureLink Talk, toute en restant interopérable avec n’importe qu’elle autre service SIP.</translation>
     </message>
     <message>
         <location filename="../../view/Page/Form/Security/SecurityModePage.qml" line="79"/>

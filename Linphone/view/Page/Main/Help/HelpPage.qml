@@ -124,13 +124,15 @@ AbstractMainPage {
 				isLink: true
                 //: "Licences GPLv3"
                 title: qsTr("help_about_gpl_licence_title")
-				subTitle: (copyrightRangeDate || applicationVendor ? '\u00A9 ': '') + (copyrightRangeDate ? copyrightRangeDate : '')+ (applicationVendor ? ' ' + applicationVendor : '')
+				// SecureLink: our changes are ours from 2026; the program we build on stays Belledonne's (GPLv3 notice)
+				subTitle: '\u00A9 2026 ' + applicationVendor + ' \u00B7 \u00A9 2010-2026 Belledonne Communications'
 				onClicked: {
 					rightPanelStackView.clear()
 					Qt.openUrlExternally(applicationLicenceUrl)
 				}
 			}
 			HelpIconLabelButton {
+				visible: false // SecureLink: no public translation project (ConstantsCpp.TranslationUrl is empty)
 				Layout.fillWidth: true
 				iconSource: AppIcons.world
 				isLink: true

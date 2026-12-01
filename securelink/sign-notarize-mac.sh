@@ -24,6 +24,9 @@ work=$(mktemp -d); trap 'hdiutil detach -quiet "$work/in" 2>/dev/null || true; r
 { yes || true; } | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$work/in" "$in" >/dev/null
 mkdir "$work/root"
 ditto "$work/in/"*.app "$work/root/SecureLink Talk.app"
+# keep the window layout and background of the build's DMG (Finder finds them by the volume name)
+volname=$(diskutil info "$work/in" | sed -n 's/^ *Volume Name: *//p')
+for f in .background .DS_Store; do [ -e "$work/in/$f" ] && ditto "$work/in/$f" "$work/root/$f"; done
 hdiutil detach -quiet "$work/in"
 app="$work/root/SecureLink Talk.app"
 
@@ -51,7 +54,7 @@ xcrun stapler staple "$app"
 echo "== DMG"
 ln -s /Applications "$work/root/Applications"
 rm -f "$out"
-hdiutil create -quiet -volname "SecureLink Talk" -srcfolder "$work/root" -fs HFS+ -format UDZO "$out"
+hdiutil create -quiet -volname "${volname:-SecureLink Talk}" -srcfolder "$work/root" -fs HFS+ -format UDZO "$out"
 codesign --force --timestamp --sign "$ID" "$out"
 xcrun notarytool submit "$out" "${notary[@]}" --wait --output-format json > "$work/n2.json" || true
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("status"), d.get("id")); sys.exit(0 if d.get("status")=="Accepted" else 1)' "$work/n2.json" ||
