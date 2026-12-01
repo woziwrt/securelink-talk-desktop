@@ -935,6 +935,16 @@
 <context>
     <name>CallCore</name>
     <message>
+        <source>call_microphone_blocked_title</source>
+        <extracomment>&quot;Microphone blocked by Windows&quot;</extracomment>
+        <translation>Microphone blocked by Windows</translation>
+    </message>
+    <message>
+        <source>call_microphone_blocked_message</source>
+        <extracomment>&quot;Windows does not let apps use the microphone…&quot;</extracomment>
+        <translation>Windows does not let apps use the microphone, so the other side cannot hear you. Turn it on in Settings → Privacy &amp; security → Microphone (on a company computer ask your administrator).</translation>
+    </message>
+    <message>
         <location filename="../../core/call/CallCore.cpp" line="224"/>
         <source>call_record_end_message</source>
         <extracomment>&quot;Enregistrement terminé&quot;</extracomment>
@@ -7940,6 +7950,22 @@ Error in the chat</extracomment>
 </context>
 <context>
     <name>ZrtpAuthenticationDialog</name>
+    <message>
+        <source>call_dialog_zrtp_word_message</source>
+        <translation>Say the security word to each other. It must be the same on both devices.</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_mismatch_message</source>
+        <translation>If the other side did not change their device, end the call – somebody may be listening. Otherwise say the security word to each other and confirm that it matches.</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_matches</source>
+        <translation>It matches</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_does_not_match</source>
+        <translation>It does not match</translation>
+    </message>
     <message>
         <location filename="../../view/Control/Popup/Dialog/ZrtpAuthenticationDialog.qml" line="128"/>
         <location filename="../../view/Control/Popup/Dialog/ZrtpAuthenticationDialog.qml" line="214"/>

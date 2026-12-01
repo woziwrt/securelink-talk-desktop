@@ -174,116 +174,41 @@ Dialog {
 	}
 
 	content: [
+		// SecureLink: one security word for both sides, "matches" / "does not match" – as on the phones, no
+		// four-letter guessing game (whose halves did not even agree with the test line's)
 		Layout.ColumnLayout {
 			visible: !mainItem.securityError
-            spacing: Utils.getSizeWithScreenRatio(20)
+			spacing: Utils.getSizeWithScreenRatio(16)
 			Layout.Layout.alignment: Qt.AlignHCenter
 			Layout.Layout.fillWidth: true
-			Layout.ColumnLayout {
-                spacing: Utils.getSizeWithScreenRatio(10)
+			Text {
+				id: explanationText
+				Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(343)
 				Layout.Layout.alignment: Qt.AlignHCenter
-				Text {
-					id: explanationText
-                    Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(343)
-					Layout.Layout.alignment: Qt.AlignHCenter
-					horizontalAlignment: Text.AlignHCenter
-					text: !mainItem.isTokenVerified && mainItem.isCaseMismatch
-                    //: "Pour garantir le chiffrement, nous avons besoin de réauthentifier  l’appareil de votre correspondant. Echangez vos codes :"
-                    ? qsTr("call_dialog_zrtp_validate_trust_warning_message")
-                    //: "Pour garantir le chiffrement, nous avons besoin d’authentifier l’appareil de votre correspondant. Veuillez échanger vos codes : "
-                    : qsTr("call_dialog_zrtp_validate_trust_message")
-					wrapMode: Text.WordWrap
-                    font.pixelSize: Utils.getSizeWithScreenRatio(14)
-				}
-				Layout.ColumnLayout {
-					spacing: 0
-					Layout.Layout.alignment: Qt.AlignHCenter
-					Text {
-                        //: "Votre code :"
-                        text: qsTr("call_dialog_zrtp_validate_trust_local_code_label")
-						horizontalAlignment: Text.AlignHCenter
-						Layout.Layout.alignment: Qt.AlignHCenter
-                        font.pixelSize: Utils.getSizeWithScreenRatio(14)
-					}
-					Text {
-						id: localTokenText
-						property bool keyboardFocus: FocusHelper.keyboardFocus
-						text: mainItem.localToken
-						activeFocusOnTab: true
-						Accessible.role: Accessible.StaticText
-						Accessible.name: (mainItem.localTokenIntroduced ? "" : qsTr("call_dialog_zrtp_validate_trust_title") + ". " + explanationText.text + " ")
-										 + qsTr("call_dialog_zrtp_validate_trust_local_code_label") + " "
-										 + mainItem.spelled(mainItem.localToken)
-						onActiveFocusChanged: if (!activeFocus && mainItem.localToken.length > 0) mainItem.localTokenIntroduced = true
-						Rectangle {
-							anchors.fill: parent
-							anchors.margins: -Utils.getSizeWithScreenRatio(4)
-							visible: localTokenText.keyboardFocus
-							color: "transparent"
-							border.color: DefaultStyle.main2_900
-							border.width: Utils.getSizeWithScreenRatio(2)
-							radius: Utils.getSizeWithScreenRatio(4)
-						}
-						horizontalAlignment: Text.AlignHCenter
-						Layout.Layout.alignment: Qt.AlignHCenter
-						font {
-                            pixelSize: Typography.b1.pixelSize
-                            weight: Typography.b1.weight
-						}
-					}
-				}
+				horizontalAlignment: Text.AlignHCenter
+				text: !mainItem.isTokenVerified && mainItem.isCaseMismatch
+					//: "If the other side did not change their device, end the call – somebody may be listening. Otherwise say the security word to each other and confirm it matches."
+					? qsTr("call_dialog_zrtp_word_mismatch_message")
+					//: "Say the security word to each other. It must be the same on both devices."
+					: qsTr("call_dialog_zrtp_word_message")
+				wrapMode: Text.WordWrap
+				font.pixelSize: Utils.getSizeWithScreenRatio(14)
 			}
-			Rectangle {
-				color: "transparent"
-				border.color: DefaultStyle.main2_200
-                border.width: Utils.getSizeWithScreenRatio(1)
-                radius: Utils.getSizeWithScreenRatio(15)
-                Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(292)
-                Layout.Layout.preferredHeight: Utils.getSizeWithScreenRatio(233)
+			Text {
+				id: localTokenText
+				property bool keyboardFocus: FocusHelper.keyboardFocus
+				text: mainItem.call && mainItem.call?.core?.fullToken || "…"
+				activeFocusOnTab: true
+				Accessible.role: Accessible.StaticText
+				Accessible.name: (mainItem.localTokenIntroduced ? "" : qsTr("call_dialog_zrtp_validate_trust_title") + ". " + explanationText.text + " ")
+								 + mainItem.spelled(text)
+				onActiveFocusChanged: if (!activeFocus && text.length > 0) mainItem.localTokenIntroduced = true
+				horizontalAlignment: Text.AlignHCenter
 				Layout.Layout.alignment: Qt.AlignHCenter
-				Layout.ColumnLayout {
-					anchors.fill: parent
-                    anchors.topMargin: Utils.getSizeWithScreenRatio(10)
-					Text {
-                        //: "Code correspondant :"
-                        text: qsTr("call_dialog_zrtp_validate_trust_remote_code_label")
-                        font.pixelSize: Utils.getSizeWithScreenRatio(14)
-						Layout.Layout.alignment: Qt.AlignHCenter
-					}
-					Layout.GridLayout {
-						id: securityGridView
-						Layout.Layout.alignment: Qt.AlignHCenter
-						rows: 2
-						columns: 2
-                        rowSpacing: Utils.getSizeWithScreenRatio(32)
-                        columnSpacing: Utils.getSizeWithScreenRatio(32)
-						property var correctIndex
-						property var modelList
-						Repeater {
-							id: remoteTokensRepeater
-							model: mainItem.call && mainItem.call?.core?.remoteTokens || ""
-							Button {
-                                Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(70)
-                                Layout.Layout.preferredHeight: Utils.getSizeWithScreenRatio(70)
-                                width: Utils.getSizeWithScreenRatio(70)
-                                height: Utils.getSizeWithScreenRatio(70)
-								color: DefaultStyle.grey_0
-                                textSize: Utils.getSizeWithScreenRatio(32)
-                                textWeight: Utils.getSizeWithScreenRatio(400)
-								text: modelData
-								Accessible.name: qsTr("call_dialog_zrtp_remote_code_accessible_name").arg(index + 1).arg(remoteTokensRepeater.count).arg(mainItem.spelled(modelData))
-								Accessible.description: qsTr("call_dialog_zrtp_remote_code_accessible_hint")
-								onTextChanged: console.log("token changed", text)
-                                shadowEnabled: true
-                                radius: Utils.getSizeWithScreenRatio(71)
-								textColor: DefaultStyle.main2_600
-								onClicked: {
-									console.log("CHECK TOKEN", modelData)
-									if(mainItem.call) mainItem.call.core.lCheckAuthenticationTokenSelected(modelData)
-								}
-							}
-						}
-					}
+				color: DefaultStyle.main1_500_main
+				font {
+					pixelSize: Utils.getSizeWithScreenRatio(44)
+					weight: Font.ExtraBold
 				}
 			}
 		},
@@ -322,28 +247,43 @@ Dialog {
 
 	buttons: Layout.ColumnLayout {
 		Layout.Layout.alignment: Qt.AlignHCenter
+		spacing: Utils.getSizeWithScreenRatio(10)
+		// a changed key looks exactly like a man-in-the-middle through a compromised server: ending the call first
 		MediumButton {
 			Layout.Layout.alignment: Qt.AlignHCenter
-            Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(247)
-            //: "Aucune correspondance"
-            text: qsTr("call_dialog_zrtp_validate_trust_letters_do_not_match")
-			color: DefaultStyle.grey_0
-			borderColor: DefaultStyle.danger_500_main
-			textColor: DefaultStyle.danger_500_main
+			Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(247)
+			visible: mainItem.securityError || (!mainItem.isTokenVerified && mainItem.isCaseMismatch)
+			style: ButtonStyle.phoneRed
+			onClicked: if(mainItem.call) mainItem.call.core.lTerminate()
+			spacing: Utils.getSizeWithScreenRatio(15)
+			//: "Raccrocher"
+			text: qsTr("call_action_hang_up")
+		}
+		MediumButton {
+			Layout.Layout.alignment: Qt.AlignHCenter
+			Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(247)
 			visible: !mainItem.securityError
+			style: ButtonStyle.phoneGreen
+			//: "It matches"
+			text: qsTr("call_dialog_zrtp_word_matches")
 			onClicked: {
-				if(mainItem.call) mainItem.call.core.lCheckAuthenticationTokenSelected(" ")
+				// the SDK confirms through the other side's half: the whole word minus our own half
+				var full = (mainItem.call?.core?.fullToken || "").replace(" ", "")
+				var mine = mainItem.localToken
+				var theirs = full.length === 4 ? (full.indexOf(mine) === 0 ? full.substring(2) : full.substring(0, 2)) : ""
+				if (mainItem.call) mainItem.call.core.lCheckAuthenticationTokenSelected(theirs)
 			}
 		}
 		MediumButton {
-            Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(247)
 			Layout.Layout.alignment: Qt.AlignHCenter
-			visible: mainItem.securityError
-			style: ButtonStyle.phoneRed
-			onClicked: if(mainItem.call) mainItem.call.core.lTerminate()
-            spacing: Utils.getSizeWithScreenRatio(15)
-            //: "Raccrocher"
-            text: qsTr("call_action_hang_up")
+			Layout.Layout.preferredWidth: Utils.getSizeWithScreenRatio(247)
+			visible: !mainItem.securityError && !(!mainItem.isTokenVerified && mainItem.isCaseMismatch)
+			color: DefaultStyle.grey_0
+			borderColor: DefaultStyle.danger_500_main
+			textColor: DefaultStyle.danger_500_main
+			//: "It does not match"
+			text: qsTr("call_dialog_zrtp_word_does_not_match")
+			onClicked: if(mainItem.call) mainItem.call.core.lCheckAuthenticationTokenSelected(" ")
 		}
 	}
 }

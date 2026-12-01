@@ -29,8 +29,28 @@
 #include "tool/thread/SafeConnection.hpp"
 
 #include <QQuickWindow>
+#include <QSettings>
 
 DEFINE_ABSTRACT_OBJECT(CallCore)
+
+// SecureLink: Windows privacy settings can deny the microphone to desktop apps (a "cleaned" Windows, a company
+// policy). The call then connects but the other side hears nothing; say so instead of a silent call.
+static bool windowsMicrophoneBlocked() {
+#ifdef _WIN32
+	const QString store = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone";
+	if (QSettings("HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", QSettings::NativeFormat)
+	        .value("LetAppsAccessMicrophone", 0)
+	        .toInt() == 2)
+		return true;
+	if (QSettings("HKEY_LOCAL_MACHINE\\" + store, QSettings::NativeFormat).value("Value").toString() == "Deny") return true;
+	if (QSettings("HKEY_CURRENT_USER\\" + store, QSettings::NativeFormat).value("Value").toString() == "Deny") return true;
+	if (QSettings("HKEY_CURRENT_USER\\" + store + "\\NonPackaged", QSettings::NativeFormat).value("Value").toString() ==
+	    "Deny")
+		return true;
+#endif
+	return false;
+}
+
 
 /***********************************************************************/
 
@@ -285,6 +305,12 @@ void CallCore::setSelf(QSharedPointer<CallCore> me) {
 					    setMicrophoneMuted(micMuted);
 					    setSpeakerMuted(speakerMuted);
 				    });
+				    if (windowsMicrophoneBlocked())
+					    //: "Microphone blocked by Windows"
+					    Utils::showInformationPopup(tr("call_microphone_blocked_title"),
+					                                //: "Windows does not let apps use the microphone…"
+					                                tr("call_microphone_blocked_message"), false,
+					                                App::getInstance()->getOrCreateCallsWindow());
 			    }
 			    setRecordable(state == linphone::Call::State::StreamsRunning);
 			    setPaused(state == linphone::Call::State::Paused || state == linphone::Call::State::PausedByRemote);
@@ -328,8 +354,14 @@ void CallCore::setSelf(QSharedPointer<CallCore> me) {
 		    auto isCaseMismatch = mCallModel->getZrtpCaseMismatch();
 		    auto localToken = Utils::coreStringToAppString(mCallModel->getLocalAtuhenticationToken());
 		    QStringList remoteTokens = mCallModel->getRemoteAtuhenticationTokens();
+		    QString fullToken = Utils::coreStringToAppString(authenticationToken).toUpper();
+		    if (fullToken.size() == 4) fullToken = fullToken.left(2) + " " + fullToken.right(2);
 		    mCallModelConnection->invokeToCore(
-		        [this, call, encryption, tokenVerified, localToken, remoteTokens, isCaseMismatch]() {
+		        [this, call, encryption, tokenVerified, localToken, remoteTokens, isCaseMismatch, fullToken]() {
+			        if (mFullToken != fullToken) {
+				        mFullToken = fullToken;
+				        emit localTokenChanged();
+			        }
 			        setLocalToken(localToken);
 			        setRemoteTokens(remoteTokens);
 			        setIsMismatch(isCaseMismatch);

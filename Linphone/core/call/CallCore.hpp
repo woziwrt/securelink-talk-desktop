@@ -117,6 +117,8 @@ public:
 	Q_PROPERTY(QString encryptionString READ getEncryptionString NOTIFY securityUpdated)
 	Q_PROPERTY(QString localToken READ getLocalToken WRITE setLocalToken MEMBER mLocalToken NOTIFY localTokenChanged)
 	Q_PROPERTY(QStringList remoteTokens WRITE setRemoteTokens MEMBER mRemoteTokens NOTIFY remoteTokensChanged)
+	// SecureLink: the whole ZRTP security word ("OT 8N"), the same on both sides – shown instead of four choices
+	Q_PROPERTY(QString fullToken MEMBER mFullToken NOTIFY localTokenChanged)
 	Q_PROPERTY(
 	    bool remoteVideoEnabled READ getRemoteVideoEnabled WRITE setRemoteVideoEnabled NOTIFY remoteVideoEnabledChanged)
 	Q_PROPERTY(bool localVideoEnabled READ getLocalVideoEnabled NOTIFY localVideoEnabledChanged)
@@ -363,6 +365,7 @@ private:
 	bool mIsConference = false;
 	QString mLocalToken;
 	QStringList mRemoteTokens;
+	QString mFullToken;
 	float mMicrophoneVolume;
 	QSharedPointer<SafeConnection<CallCore, CallModel>> mCallModelConnection;
 	ZrtpStats mZrtpStats;

@@ -879,6 +879,16 @@
 <context>
     <name>CallCore</name>
     <message>
+        <source>call_microphone_blocked_title</source>
+        <extracomment>&quot;Microphone blocked by Windows&quot;</extracomment>
+        <translation>Windows blokují mikrofon</translation>
+    </message>
+    <message>
+        <source>call_microphone_blocked_message</source>
+        <extracomment>&quot;Windows does not let apps use the microphone…&quot;</extracomment>
+        <translation>Windows nedovolují aplikacím používat mikrofon, takže vás druhá strana neslyší. Zapněte ho v Nastavení → Ochrana osobních údajů a zabezpečení → Mikrofon (na firemním počítači požádejte správce).</translation>
+    </message>
+    <message>
         <location filename="../../core/call/CallCore.cpp" line="211"/>
         <source>call_record_end_message</source>
         <extracomment>&quot;Enregistrement terminé&quot;</extracomment>
@@ -6884,6 +6894,22 @@ Failed to create 1-1 conversation with %1 !</extracomment>
 </context>
 <context>
     <name>ZrtpAuthenticationDialog</name>
+    <message>
+        <source>call_dialog_zrtp_word_message</source>
+        <translation>Řekněte si navzájem bezpečnostní slovo. Musí být na obou zařízeních stejné.</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_mismatch_message</source>
+        <translation>Pokud druhá strana zařízení neměnila, hovor ukončete – může ho někdo odposlouchávat. Jinak si řekněte bezpečnostní slovo a potvrďte, že souhlasí.</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_matches</source>
+        <translation>Souhlasí</translation>
+    </message>
+    <message>
+        <source>call_dialog_zrtp_word_does_not_match</source>
+        <translation>Nesouhlasí</translation>
+    </message>
     <message>
         <location filename="../../view/Control/Popup/Dialog/ZrtpAuthenticationDialog.qml" line="70"/>
         <source>call_dialog_zrtp_validate_trust_title</source>
