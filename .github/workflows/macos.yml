@@ -139,7 +139,7 @@ jobs:
         run: |
           uname -m
           dmg=$(ls dl/*.dmg | head -1); echo "$dmg"
-          hdiutil attach -nobrowse -mountpoint /Volumes/sl "$dmg"
+          yes | PAGER=cat hdiutil attach -nobrowse -mountpoint /Volumes/sl "$dmg" >/dev/null   # the DMG shows the GPL first
           cp -R /Volumes/sl/*.app /Applications/
           hdiutil detach /Volumes/sl
           app=$(ls -d /Applications/SecureLink*.app); echo "app=$app" >> $GITHUB_ENV
