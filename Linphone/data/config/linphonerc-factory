@@ -64,6 +64,9 @@ ec_filter=MSWebRTCAEC
 
 [ui]
 # SecureLink: what the app shows – fixed, not user settings (keys read by SettingsModel, 6.2.5)
+# a computer gets no push: the app must run from login on, in the tray (Petr 1 Dec 2026: after a Windows restart
+# nothing started). Default only – the user can turn it off in the settings.
+auto_start=1
 assistant_supports_phone_numbers/readonly=0
 assistant_hide_create_account=1
 assistant_hide_third_party_account=1
