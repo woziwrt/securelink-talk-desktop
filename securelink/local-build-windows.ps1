@@ -14,7 +14,7 @@ function Step($t) { Write-Host "=== $(Get-Date -Format HH:mm:ss) $t" }
 Step 'environment'
 $vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
 cmd /c "`"$vcvars`" >nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }
-$env:Path = "$env:Path;C:\msys64\mingw64\bin;C:\Program Files\Python312;C:\Program Files\Python312\Scripts;C:\Qt\6.10.1\msvc2022_64\bin;C:\tools\dotnet;C:\tools\wix;C:\Program Files\Git\cmd;C:\msys64;C:\msys64\usr\bin"
+$env:Path = "$env:Path;C:\msys64\mingw64\bin;C:\Program Files\Python312;C:\Program Files\Python312\Scripts;C:\Qt\6.10.1\msvc2022_64\bin;C:\tools\dotnet;C:\tools\wix;C:\Program Files\Git\cmd;C:\Program Files\7-Zip;C:\msys64;C:\msys64\usr\bin"
 $env:Python3_ROOT_DIR = 'C:\Program Files\Python312'   # as actions/setup-python: not the MSYS2 python (no pystache)
 $env:CMAKE_PREFIX_PATH = 'C:\Qt\6.10.1\msvc2022_64'; $env:QT_ROOT_DIR = $env:CMAKE_PREFIX_PATH
 $env:DOTNET_ROOT = 'C:\tools\dotnet'

@@ -24,6 +24,14 @@ if (-not (Test-Path 'C:\Program Files\Git\cmd\git.exe')) {
 $env:Path = "C:\Program Files\Git\cmd;$env:Path"
 git config --system core.longpaths true
 
+if (-not (Test-Path 'C:\Program Files\7-Zip\7z.exe')) {
+	Step '7-Zip (the SDK configure wants 7z.exe; the runner has it)'
+	$rel = Invoke-RestMethod https://api.github.com/repos/ip7z/7zip/releases/latest
+	$a = $rel.assets | Where-Object { $_.name -match '^7z\d+-x64\.msi$' } | Select-Object -First 1
+	Get $a.browser_download_url C:\sl\dl\7zip.msi
+	Start-Process msiexec.exe -ArgumentList '/i', 'C:\sl\dl\7zip.msi', '/qn' -Wait
+}
+
 $py = 'C:\Program Files\Python312\python.exe'
 if (-not (Test-Path $py)) {
 	Step 'Python 3.12'
