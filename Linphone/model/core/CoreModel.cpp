@@ -73,6 +73,21 @@ std::shared_ptr<CoreModel> CoreModel::create(const QString &configPath, QThread 
 	return model;
 }
 
+// SecureLink: a computer stays registered when the app quits, like the phones (whose push keeps them registered). The
+// SDK unregisters at stop by default; the server then held nothing for this device and the messages that arrived while
+// the app was closed never reached it (Martin's Mac, 1. 12. 2026). Registered, its branch fails while it is away and
+// Flexisip (message-fork-late) delivers the message once it registers again. The flag is stored per account, so
+// accounts signed in before this version are switched too.
+static void keepRegistrationAtQuit(const std::shared_ptr<linphone::Account> &account) {
+	auto params = account ? account->getParams() : nullptr;
+	if (!params || !params->unregisterAtStopEnabled()) return;
+	auto changed = params->clone();
+	changed->enableUnregisterAtStop(false);
+	account->setParams(changed);
+	lInfo() << "[SecureLink]" << Utils::coreStringToAppString(account->getParams()->getIdentityAddress()->asStringUriOnly())
+	        << "stays registered when the app quits";
+}
+
 void CoreModel::start() {
 	setPathBeforeCreation();
 	mCore =
@@ -93,6 +108,8 @@ void CoreModel::start() {
 	QString userAgent = ToolModel::computeUserAgent(config);
 	mCore->setUserAgent(Utils::appStringToCoreString(userAgent), LINPHONESDK_VERSION);
 	mCore->start();
+	for (const auto &account : mCore->getAccountList())
+		keepRegistrationAtQuit(account);
 	migrate();
 	setPathAfterStart();
 	if (SettingsModel::clearLocalLdapFriendsUponStartup(config)) {
@@ -442,6 +459,7 @@ bool CoreModel::isCheckVersionRequestedByUser() const {
 
 void CoreModel::onAccountAdded(const std::shared_ptr<linphone::Core> &core,
                                const std::shared_ptr<linphone::Account> &account) {
+	keepRegistrationAtQuit(account); // a new sign-in: invitation link or pairing with the phone
 	emit accountAdded(core, account);
 }
 void CoreModel::onAccountRemoved(const std::shared_ptr<linphone::Core> &core,
