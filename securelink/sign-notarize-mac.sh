@@ -30,7 +30,7 @@ app="$work/root/SecureLink Talk.app"
 # 1. everything inside first (dylibs, plugins, helper executables), deepest first, then the frameworks, then the app
 echo "== signing ($ID)"
 find "$app/Contents" -type f ! -path "*/MacOS/securelink-talk" -print0 |
-	while IFS= read -r -d '' f; do file -b "$f" | grep -q "Mach-O" && echo "$f"; done |
+	while IFS= read -r -d "" f; do if file -b "$f" | grep -q "Mach-O"; then echo "$f"; fi; done |
 	awk -F/ '{ print NF "\t" $0 }' | sort -rn | cut -f2- |
 	while IFS= read -r f; do codesign --force --timestamp --options runtime --sign "$ID" "$f"; done
 find "$app/Contents/Frameworks" -maxdepth 1 -name "*.framework" -print0 |
