@@ -203,46 +203,15 @@ static inline QString getMacOsBundleName() {
 	return QFileInfo(getMacOsBundlePath()).baseName();
 }
 
-bool App::autoStartEnabled() {
-	const QByteArray expectedWord(getMacOsBundleName().toUtf8());
-	if (expectedWord.isEmpty()) {
-		qInfo() << QStringLiteral("Application is not installed. Autostart unavailable.");
-		return false;
-	}
-
-	QProcess process;
-	process.start(OsascriptExecutable,
-	              {"-e", "tell application \"System Events\" to get the name of every login item"});
-	if (!process.waitForFinished()) {
-		qWarning() << QStringLiteral("Unable to execute properly: `%1` (%2).")
-		                  .arg(OsascriptExecutable)
-		                  .arg(process.errorString());
-		return false;
-	}
-
-	// TODO: Move in utils?
-	const QByteArray buf(process.readAll());
-	for (const char *p = buf.data(), *word = p, *end = p + buf.length(); p <= end; ++p) {
-		switch (*p) {
-			case ' ':
-			case '\r':
-			case '\n':
-			case '\t':
-			case '\0':
-				if (word != p) {
-					if (!strncmp(word, expectedWord, size_t(p - word))) return true;
-					word = p + 1;
-				}
-			default:
-				break;
-		}
-	}
-
-	return false;
+// SecureLink: start at login through a LaunchAgent – it passes --minimized (the app waits in the Dock instead of
+// covering the screen, Petr 1 Dec 2026) and needs no permission to control System Events, which the AppleScript
+// login item of Linphone asked for
+static inline QString macLaunchAgentPath() {
+	return QDir::homePath() + QStringLiteral("/Library/LaunchAgents/" APPLICATION_ID ".plist");
 }
-#else
+
 bool App::autoStartEnabled() {
-	return QSettings(AutoStartSettingsFilePath, QSettings::NativeFormat).value(EXECUTABLE_NAME).isValid();
+	return QFileInfo::exists(macLaunchAgentPath());
 }
 #endif // ifdef Q_OS_LINUX
 
@@ -266,22 +235,31 @@ void App::setAutoStart(bool enabled) {
 #elif defined(Q_OS_MACOS)
 
 void App::setAutoStart(bool enabled) {
-	if (enabled == mAutoStart) return;
-
-	if (getMacOsBundlePath().isEmpty()) {
+	const QString bundle = getMacOsBundlePath();
+	if (bundle.isEmpty()) {
 		qWarning() << QStringLiteral("Application is not installed. Unable to change autostart state.");
 		return;
 	}
-
-	if (enabled)
-		QProcess::execute(OsascriptExecutable,
-		                  {"-e", "tell application \"System Events\" to make login item at end with properties"
-		                         "{ path: \"" +
-		                             getMacOsBundlePath() + "\", hidden: false }"});
-	else
-		QProcess::execute(OsascriptExecutable, {"-e", "tell application \"System Events\" to delete login item \"" +
-		                                                  getMacOsBundleName() + "\""});
-
+	const QString path = macLaunchAgentPath();
+	if (enabled) {
+		QDir().mkpath(QFileInfo(path).absolutePath());
+		QFile f(path);
+		if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+			const QString exe = (bundle + "/Contents/MacOS/" EXECUTABLE_NAME).toHtmlEscaped();
+			f.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+			                       "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+			                       "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+			                       "<plist version=\"1.0\"><dict>\n"
+			                       "<key>Label</key><string>" APPLICATION_ID "</string>\n"
+			                       "<key>ProgramArguments</key><array><string>%1</string><string>--minimized</string></array>\n"
+			                       "<key>RunAtLoad</key><true/>\n"
+			                       "<key>ProcessType</key><string>Interactive</string>\n"
+			                       "</dict></plist>\n")
+			            .arg(exe)
+			            .toUtf8());
+			f.close();
+		}
+	} else QFile::remove(path);
 	mAutoStart = enabled;
 }
 
@@ -289,7 +267,9 @@ void App::setAutoStart(bool enabled) {
 
 void App::setAutoStart(bool enabled) {
 	QSettings settings(AutoStartSettingsFilePath, QSettings::NativeFormat);
-	if (enabled) settings.setValue(EXECUTABLE_NAME, QDir::toNativeSeparators(applicationFilePath()));
+	// SecureLink: in the tray at login, not a window over the screen (Petr 1 Dec 2026, as Teams/WhatsApp/Signal)
+	if (enabled)
+		settings.setValue(EXECUTABLE_NAME, "\"" + QDir::toNativeSeparators(applicationFilePath()) + "\" --minimized");
 	else settings.remove(EXECUTABLE_NAME);
 
 	mAutoStart = enabled;
