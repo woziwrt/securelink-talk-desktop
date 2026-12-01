@@ -42,7 +42,7 @@ function Configure($msi) {
 		-DLINPHONESDK_PLATFORM=Desktop `
 		-DENABLE_PQCRYPTO=ON -DENABLE_GPL_THIRD_PARTIES=OFF -DENABLE_CRASH_HANDLER=OFF -DENABLE_VIDEO=OFF `
 		-DENABLE_OPENH264=OFF -DENABLE_LDAP=OFF -DENABLE_APP_PACKAGING=ON -DENABLE_WINDOWS_TOOLS_CHECK=OFF `
-		-DENABLE_WINDOWS_MSI=$msi *> C:\sl\configure.log
+		"-DENABLE_WINDOWS_MSI=$msi" *> C:\sl\configure.log
 	if ($LASTEXITCODE -ne 0) { Get-Content C:\sl\configure.log -Tail 60; throw 'configure failed' }
 }
 function Build($log) {
