@@ -912,6 +912,9 @@ void App::initCore() {
 
 						        static bool firstOpen = true;
 						        const bool restartHidden = firstOpen && consumeInstallerRestartState();
+						        // SecureLink: started at login with --minimized – the window stays hidden until the
+						        // tray icon / Dock is clicked or a call comes (a show() further down opened it anyway)
+						        const bool startHidden = firstOpen && (mParser->isSet("minimized") || restartHidden);
 						        if (!firstOpen || !(mParser->isSet("minimized") || restartHidden)) {
 							        lDebug() << log().arg("Openning window");
 							        if (window) window->show();
@@ -958,8 +961,10 @@ void App::initCore() {
 							        }
 						        }
 						        if (mSettings->autoCheckForUpdateOnStart()) checkForUpdate();
-						        window->show();
-						        window->requestActivate();
+						        if (!startHidden) {
+							        window->show();
+							        window->requestActivate();
+						        }
 
 						        //---------------------------------------------------------------------------------------------
 						        lDebug() << log().arg("Creating KeyboardShortcuts");
