@@ -209,6 +209,7 @@ AbstractSettingsLayout {
 				}
 			}
 			ColumnLayout {
+				visible: false // SecureLink: the name comes from the circle's directory, as on the phones
                 spacing: Utils.getSizeWithScreenRatio(5)
 				Layout.alignment: Qt.AlignLeft
 				Text {
@@ -225,6 +226,7 @@ AbstractSettingsLayout {
 				}
 			}
 			TextField {
+				visible: false // SecureLink: the name comes from the circle's directory
 				Layout.alignment: Qt.AlignLeft
 				Layout.fillWidth: true
                 Layout.preferredHeight: Utils.getSizeWithScreenRatio(49)
@@ -237,12 +239,14 @@ AbstractSettingsLayout {
 				toValidate: true
 			}
 			Text {
+				visible: false // SecureLink: no dial plans – SecureLink calls numbers of its own circle
                 //: Indicatif international*
                 text: qsTr("manage_account_international_prefix")
 				color: DefaultStyle.main2_600
 				font: Typography.p2l
 			}
 			ComboSetting {
+				visible: false // SecureLink: no dial plans
 				Layout.fillWidth: true
                 Layout.topMargin: Utils.getSizeWithScreenRatio(15)
 				entries: account.core.dialPlans
@@ -253,6 +257,7 @@ AbstractSettingsLayout {
 				accessibleLabel: qsTr("manage_account_international_prefix")
 			}
 			SwitchSetting {
+				visible: false // SecureLink: switching the account off silently stops calls and messages
 				titleText: account?.core.humaneReadableRegistrationState
 				subTitleText: account?.core.humaneReadableRegistrationStateExplained
 				propertyName: "registerEnabled"

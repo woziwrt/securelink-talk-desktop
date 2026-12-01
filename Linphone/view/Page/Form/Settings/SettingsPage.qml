@@ -20,7 +20,7 @@ AbstractSettingsMenu {
 		//: "Transfert d'appel"
         {title: qsTr("settings_call_forward"), layout: "CallForwardSettingsLayout", visible: false},
         //: "Conversations"
-        {title: qsTr("settings_conversations_title"), layout: "ChatSettingsLayout", visible: !SettingsCpp.disableChatFeature},
+        {title: qsTr("settings_conversations_title"), layout: "ChatSettingsLayout", visible: false},
         //: "Contacts"
         {title: qsTr("settings_contacts_title"), layout: "ContactsSettingsLayout", visible: false},
         //: "Réunions"

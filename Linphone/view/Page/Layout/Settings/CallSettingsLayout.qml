@@ -50,6 +50,7 @@ AbstractSettingsLayout {
         ColumnLayout {
             spacing: Utils.getSizeWithScreenRatio(20)
             SwitchSetting {
+                visible: false // SecureLink: fixed as on the phones (Petr 1. 12.: only the devices)
                 //: "Annulateur d'écho"
                 titleText: qsTr("settings_calls_echo_canceller_title")
                 //: "Évite que de l'écho soit entendu par votre correspondant"
@@ -58,6 +59,7 @@ AbstractSettingsLayout {
                 propertyOwner: SettingsCpp
             }
 			SwitchSetting {
+                visible: false // SecureLink: fixed as on the phones (Petr 1. 12.: only the devices)
                 //: "Noise suppression"
                 titleText: qsTr("settings_calls_noise_suppressor_title")
                 //: "Cleans up unwanted background noise"
