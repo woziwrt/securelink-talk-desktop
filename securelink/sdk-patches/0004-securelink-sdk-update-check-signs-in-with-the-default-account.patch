@@ -1,0 +1,25 @@
+SecureLink: the update check signs in with the default account (HTTP digest), as LIME does.
+The circle's server answers /desktop/<platform>/RELEASE to signed-in members only.
+
+--- a/liblinphone/coreapi/update_check.c
++++ b/liblinphone/coreapi/update_check.c
+@@ -132,10 +132,15 @@
+ 		ms_message("Checking for new version at: %s", version_check_url);
+ 
+ 		update = linphone_update_check_new(lc, current_version);
+-		L_GET_CPP_PTR_FROM_C_OBJECT(lc)
+-		    ->getHttpClient()
+-		    .createRequest("GET", version_check_url)
+-		    .execute([update](const HttpResponse &response) { update_check_process_response_event(update, response); });
++		auto &request = L_GET_CPP_PTR_FROM_C_OBJECT(lc)->getHttpClient().createRequest("GET", version_check_url);
++		/* SecureLink: the circle's server answers signed-in members only (HTTP digest): sign the request with the
++		 * default account, as LIME does – without a user name the auth stack finds no credentials and the check fails */
++		LinphoneAccount *account = linphone_core_get_default_account(lc);
++		const LinphoneAddress *identity =
++		    account ? linphone_account_params_get_identity_address(linphone_account_get_params(account)) : NULL;
++		if (identity && linphone_address_get_username(identity) && linphone_address_get_domain(identity))
++			request.setAuthInfo(linphone_address_get_username(identity), linphone_address_get_domain(identity));
++		request.execute([update](const HttpResponse &response) { update_check_process_response_event(update, response); });
+ 		bctbx_free(version_check_url);
+ 	}
+ }
