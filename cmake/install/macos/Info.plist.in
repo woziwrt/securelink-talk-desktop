@@ -89,5 +89,21 @@
 	<true/>
 	<key>com.apple.security.personal-information.photos-library</key>
 	<true/>
+	<!-- SecureLink: our servers carry certificates of our own CA (rootca.pem), not of a system root. Without this
+	     exception App Transport Security ends the TLS handshake before the app can check the server against our CA
+	     (core/login/SecureLinkHttpMacOs.mm trusts that CA only). The app only builds https:// URLs to these hosts. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>securelink.cc</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

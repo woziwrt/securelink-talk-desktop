@@ -75,6 +75,7 @@ void SecureLinkHttp::send(QObject *context, const QUrl &url, const QByteArray &j
 		[request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
 	}
 	QPointer<QObject> guard(context);
+	const QString host = url.host(); // a copy: the block outlives the caller's url
 	NSURLSessionDataTask *task = [secureLinkSession()
 	    dataTaskWithRequest:request
 	      completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
@@ -82,7 +83,7 @@ void SecureLinkHttp::send(QObject *context, const QUrl &url, const QByteArray &j
 		    if (!error && [response isKindOfClass:[NSHTTPURLResponse class]])
 			    status = static_cast<int>(((NSHTTPURLResponse *)response).statusCode);
 		    else if (error)
-			    qWarning() << "[SecureLinkHttp]" << url.host() << QString::fromNSString(error.localizedDescription);
+			    qWarning() << "[SecureLinkHttp]" << host << QString::fromNSString(error.localizedDescription);
 		    QByteArray body = data ? QByteArray::fromNSData(data) : QByteArray();
 		    // back to the thread of the context (the main thread); the guard is read there
 		    QMetaObject::invokeMethod(
