@@ -68,6 +68,9 @@
 #include <QStandardPaths>
 #include <QSvgRenderer>
 #include <QTimer>
+#ifdef Q_OS_MACOS
+bool secureLinkSavePasteboardPicture(const QString &path); // tool/native/SecureLinkPasteMac.mm
+#endif
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -692,17 +695,12 @@ QStringList Utils::getClipboardFiles() {
 		const QString dir = coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
 		QDir().mkpath(dir);
 		const QString base = dir + "/SecureLink-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
-		// a PNG on the pasteboard (macOS screenshots) is written as it is. Encoding PNG in this app crashes in
-		// QImage::save (memmove inside QtGui, 2 Dec 2026 – the SDK's zlib next to Qt's), so other pictures go as JPEG
-		const QByteArray png = data->data(QStringLiteral("image/png"));
-		if (!png.isEmpty()) {
-			QFile file(base + ".png");
-			if (file.open(QIODevice::WriteOnly) && file.write(png) == png.size()) {
-				file.close();
-				files << file.fileName();
-				return files;
-			}
-		}
+#ifdef Q_OS_MACOS
+		// macOS: the pasteboard's PNG/TIFF written by AppKit – QImage::save crashed on pasted screenshots here
+		// (memmove inside the image writer, PNG and JPEG alike, 2 Dec 2026)
+		if (secureLinkSavePasteboardPicture(base + ".png")) files << base + ".png";
+		return files;
+#endif
 		QImage image;
 		for (const char *format : {"image/tiff", "image/jpeg", "image/bmp"}) {
 			const QByteArray bytes = data->data(QString::fromLatin1(format));

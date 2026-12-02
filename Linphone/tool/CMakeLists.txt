@@ -42,6 +42,7 @@ if (APPLE)
 	list(APPEND _LINPHONEAPP_SOURCES
 		tool/native/DesktopToolsMacOs.cpp
 		tool/native/DesktopToolsMacOsNative.mm
+		tool/native/SecureLinkPasteMac.mm
 		tool/native/screen-saver/ScreenSaverMacOs.m
 		tool/native/state-process/StateProcessMacOs.mm
 		)
