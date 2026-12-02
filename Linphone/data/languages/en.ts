@@ -5052,7 +5052,7 @@ Expiration : %1</translation>
     </message>
     <message>
         <source>securelink_pairing_scan_text</source>
-        <translation>On your phone open Settings → Linked devices → Link a computer and scan this code. Then confirm on the phone.</translation>
+        <translation>On your phone open Linked devices (iPhone: Settings; Android: menu → About SecureLink) → Link a computer and scan this code. Then confirm on the phone.</translation>
     </message>
     <message>
         <source>securelink_pairing_approved</source>

@@ -4632,7 +4632,7 @@ Expirace : %1</translation>
     </message>
     <message>
         <source>securelink_pairing_scan_text</source>
-        <translation>V telefonu otevřete Nastavení → Propojená zařízení → Propojit počítač a naskenujte tento kód. Pak to v telefonu potvrďte.</translation>
+        <translation>V telefonu otevřete Propojená zařízení (iPhone: Nastavení, Android: nabídka → O aplikaci SecureLink) → Propojit počítač a naskenujte tento kód. Pak to v telefonu potvrďte.</translation>
     </message>
     <message>
         <source>securelink_pairing_approved</source>

@@ -196,7 +196,7 @@ LoginLayout {
 		radius: 0
         title: qsTr("securelink_pairing_title")
         text: PairingCpp.state === "waiting"
-              //: "On your phone open Settings → Linked devices → Link a computer and scan this code. Then confirm on the phone."
+              //: "On your phone open Linked devices (iPhone: Settings; Android: menu → About SecureLink) → Link a computer and scan this code. Then confirm on the phone."
               ? qsTr("securelink_pairing_scan_text")
               : PairingCpp.state === "approved"
                 //: "Approved – signing in…"
