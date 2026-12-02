@@ -41,6 +41,17 @@
 #include <QSystemTrayIcon>
 #include <QTimer>
 #include <QTranslator>
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX 1
+#endif
+#include <windows.h>
+
+#include <appmodel.h>
+#include <windows.applicationmodel.activation.h>
+#include <windows.applicationmodel.h>
+#include <wrl.h>
+#endif
 
 #include "core/account/AccountCore.hpp"
 #include "core/account/AccountDeviceGui.hpp"
@@ -154,6 +165,37 @@ const QString
     AutoStartSettingsFilePath(QStringLiteral("HKEY_CURRENT_USER\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run"));
 #endif
 const QString InstallerRestartStateFile(QStringLiteral("installer-restart-state"));
+
+// SecureLink: installed from the Microsoft Store (an MSIX package). The Store updates the app and the package's
+// StartupTask starts it at login; the Run key would land in the package's private registry and do nothing.
+static bool isStorePackage() {
+#ifdef Q_OS_WIN
+	UINT32 length = 0;
+	return GetCurrentPackageFullName(&length, nullptr) != APPMODEL_ERROR_NO_PACKAGE;
+#else
+	return false;
+#endif
+}
+
+// SecureLink: the package's StartupTask passes no arguments (no --minimized) – it is told by the activation kind
+static bool startedByStartupTask() {
+#ifdef Q_OS_WIN
+	if (!isStorePackage()) return false;
+	using namespace ABI::Windows::ApplicationModel;
+	using Microsoft::WRL::ComPtr;
+	ComPtr<IAppInstanceStatics> statics;
+	if (FAILED(::Windows::Foundation::GetActivationFactory(
+	        Microsoft::WRL::Wrappers::HStringReference(RuntimeClass_Windows_ApplicationModel_AppInstance).Get(),
+	        &statics)))
+		return false;
+	ComPtr<Activation::IActivatedEventArgs> args;
+	if (FAILED(statics->GetActivatedEventArgs(&args)) || !args) return false;
+	Activation::ActivationKind kind;
+	return SUCCEEDED(args->get_Kind(&kind)) && kind == Activation::ActivationKind_StartupTask;
+#else
+	return false;
+#endif
+}
 
 // -----------------------------------------------------------------------------
 //		Autostart
@@ -272,6 +314,10 @@ void App::setAutoStart(bool enabled) {
 #else
 
 void App::setAutoStart(bool enabled) {
+	if (isStorePackage()) { // the package manifest decides (StartupTask)
+		mAutoStart = enabled;
+		return;
+	}
 	QSettings settings(AutoStartSettingsFilePath, QSettings::NativeFormat);
 	// SecureLink: in the tray at login, not a window over the screen (Petr 1 Dec 2026, as Teams/WhatsApp/Signal)
 	if (enabled)
@@ -935,8 +981,9 @@ void App::initCore() {
 						        const bool restartHidden = firstOpen && consumeInstallerRestartState();
 						        // SecureLink: started at login with --minimized – the window stays hidden until the
 						        // tray icon / Dock is clicked or a call comes (a show() further down opened it anyway)
-						        const bool startHidden = firstOpen && (mParser->isSet("minimized") || restartHidden);
-						        if (!firstOpen || !(mParser->isSet("minimized") || restartHidden)) {
+						        const bool atLogin = mParser->isSet("minimized") || startedByStartupTask();
+						        const bool startHidden = firstOpen && (atLogin || restartHidden);
+						        if (!firstOpen || !(atLogin || restartHidden)) {
 							        lDebug() << log().arg("Openning window");
 							        if (window) window->show();
 						        } else lInfo() << log().arg("Stay minimized");
@@ -1970,6 +2017,7 @@ QString App::getQtVersion() const {
 
 void App::checkForUpdate(bool requestedByUser) {
 	mustBeInMainThread(log().arg(Q_FUNC_INFO));
+	if (isStorePackage()) return; // the Microsoft Store updates this copy
 	if (CoreModel::getInstance() && mCoreModelConnection) {
 		mCoreModelConnection->invokeToModel([this, requestedByUser] {
 			mustBeInLinphoneThread(log().arg(Q_FUNC_INFO));
