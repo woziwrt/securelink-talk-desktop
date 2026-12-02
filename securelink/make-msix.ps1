@@ -16,16 +16,18 @@ $kit = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeap
 if (-not $kit) { throw 'makeappx.exe not found (Windows SDK)' }
 $sdkbin = $kit.DirectoryName
 
+# the files Setup.exe installs: CPack's NSIS staging of the last build (C:\b\OUTPUT lacks Qt – windeployqt runs at
+# packaging); its name carries the built version, which the checkout may have passed since (script-only commits)
+$built = Get-ChildItem 'C:\b\_CPack_Packages\win64\NSIS' -Directory -Filter 'SecureLink Talk-*-win64' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $built -or -not (Test-Path "$($built.FullName)\bin\Qt6Quick.dll")) { throw 'no packaged build – run local-build-windows.ps1 first' }
+$describe = $built.Name -replace '^SecureLink Talk-', '' -replace '-win64$', ''
+$built = $built.FullName
+
 # version: 6.2.5-52-g761b0c35 → 6.2.5052.0 (the Store wants the 4th part 0; 3rd = patch*1000 + commits since the tag)
-$describe = (git -C $src describe --tags).Trim()
 if ($describe -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-(\d+)-g[0-9a-f]+)?') { throw "unexpected git describe: $describe" }
 $commits = if ($matches[4]) { [int]$matches[4] } else { 0 }
 $version = '{0}.{1}.{2}.0' -f $matches[1], $matches[2], ([int]$matches[3] * 1000 + $commits)
 Write-Host "version $version ($describe)"
-
-# the files Setup.exe installs: CPack's NSIS staging of this very build (C:\b\OUTPUT lacks Qt – windeployqt runs at packaging)
-$built = "C:\b\_CPack_Packages\win64\NSIS\SecureLink Talk-$describe-win64"
-if (-not (Test-Path "$built\bin\Qt6Quick.dll")) { throw "no packaged build of $describe in $built – run local-build-windows.ps1 first" }
 
 # the app as installed by Setup.exe, without the SDK's headers, CMake files and import libraries
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
