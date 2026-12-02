@@ -51,6 +51,7 @@
 #include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QImage>
@@ -688,19 +689,28 @@ QStringList Utils::getClipboardFiles() {
 		if (!files.isEmpty()) return files;
 	}
 	if (data->hasImage() && !data->hasText()) {
-		// the picture's own bytes, decoded into an image of our own: on macOS imageData() wraps memory of the
-		// pasteboard that is gone a moment later – saving it crashed the app (2 Dec 2026)
+		const QString dir = coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
+		QDir().mkpath(dir);
+		const QString base = dir + "/SecureLink-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss");
+		// a PNG on the pasteboard (macOS screenshots) is written as it is. Encoding PNG in this app crashes in
+		// QImage::save (memmove inside QtGui, 2 Dec 2026 – the SDK's zlib next to Qt's), so other pictures go as JPEG
+		const QByteArray png = data->data(QStringLiteral("image/png"));
+		if (!png.isEmpty()) {
+			QFile file(base + ".png");
+			if (file.open(QIODevice::WriteOnly) && file.write(png) == png.size()) {
+				file.close();
+				files << file.fileName();
+				return files;
+			}
+		}
 		QImage image;
-		for (const char *format : {"image/png", "image/tiff", "image/jpeg", "image/bmp"}) {
+		for (const char *format : {"image/tiff", "image/jpeg", "image/bmp"}) {
 			const QByteArray bytes = data->data(QString::fromLatin1(format));
 			if (!bytes.isEmpty() && image.loadFromData(bytes)) break;
 		}
 		if (image.isNull()) image = qvariant_cast<QImage>(data->imageData()).copy(); // Windows: no raw format
 		if (image.isNull()) return files;
-		const QString dir = coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
-		QDir().mkpath(dir);
-		const QString path = dir + "/SecureLink-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".png";
-		if (image.save(path, "PNG")) files << path;
+		if (image.convertToFormat(QImage::Format_RGB888).save(base + ".jpg", "JPEG", 92)) files << base + ".jpg";
 	}
 	return files;
 }
