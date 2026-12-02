@@ -1854,7 +1854,9 @@ bool App::event(QEvent *event) {
 		}
 		auto state = static_cast<QApplicationStateChangeEvent *>(event);
 		if (state->applicationState() == Qt::ApplicationActive) {
-			Utils::smartShowWindow(getLastActiveWindow());
+			// SecureLink: started hidden (--minimized at login), no window was active yet – the Dock click
+			// showed nothing; open the main window then
+			Utils::smartShowWindow(getLastActiveWindow() ? getLastActiveWindow() : getMainWindow());
 		}
 	}
 
