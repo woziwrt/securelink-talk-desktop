@@ -688,7 +688,14 @@ QStringList Utils::getClipboardFiles() {
 		if (!files.isEmpty()) return files;
 	}
 	if (data->hasImage() && !data->hasText()) {
-		const QImage image = qvariant_cast<QImage>(data->imageData());
+		// the picture's own bytes, decoded into an image of our own: on macOS imageData() wraps memory of the
+		// pasteboard that is gone a moment later – saving it crashed the app (2 Dec 2026)
+		QImage image;
+		for (const char *format : {"image/png", "image/tiff", "image/jpeg", "image/bmp"}) {
+			const QByteArray bytes = data->data(QString::fromLatin1(format));
+			if (!bytes.isEmpty() && image.loadFromData(bytes)) break;
+		}
+		if (image.isNull()) image = qvariant_cast<QImage>(data->imageData()).copy(); // Windows: no raw format
 		if (image.isNull()) return files;
 		const QString dir = coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
 		QDir().mkpath(dir);

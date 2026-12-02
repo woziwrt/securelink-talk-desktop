@@ -198,7 +198,8 @@ Control.Control {
 									if (event.matches(StandardKey.Paste) && mainItem.dropEnabled) {
 										var pasted = UtilsCpp.getClipboardFiles()
 										if (pasted.length > 0) {
-											mainItem.dropped(pasted)
+											// after this key event: the new attachment rebuilds the layout
+											Qt.callLater(function() { mainItem.dropped(pasted) })
 											event.accepted = true
 											return
 										}

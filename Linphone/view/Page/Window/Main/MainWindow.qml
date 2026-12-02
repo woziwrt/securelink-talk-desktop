@@ -368,36 +368,47 @@ AbstractWindow {
 		z: 100000
 		visible: SecureLinkLockCpp.locked
 		color: DefaultStyle.grey_0
+		// Touch ID asks by itself once per locking, a moment after the window is in front and never under the Mac's
+		// own lock screen. Asking at every activation looped: a cancelled dialog activated the window again and the
+		// next request came before macOS took a finger (Martin 2 Dec 2026). After a cancel: the button below.
+		property bool systemAsked: false
+		function askSystemSoon() {
+			if (visible && !systemAsked && SecureLinkLockCpp.mode === "system") touchIdSoon.restart()
+		}
 		onVisibleChanged: {
 			if (visible) {
 				pinInput.text = ""
 				SecureLinkLockCpp.clearError()
-				// not while the Mac's own lock screen is up: its Touch ID is macOS's then (asked after the unlock)
-				if (SecureLinkLockCpp.mode === "system" && mainWindow.active && !SecureLinkLockCpp.screenLocked)
-					SecureLinkLockCpp.unlockWithSystem()
-				else if (SecureLinkLockCpp.mode !== "system") pinInput.forceActiveFocus()
+				systemAsked = false
+				if (SecureLinkLockCpp.mode === "system") askSystemSoon()
+				else pinInput.forceActiveFocus()
 			}
 		}
+		Component.onCompleted: askSystemSoon()
 		Connections {
 			target: mainWindow
 			function onActiveChanged() {
-				if (mainWindow.active && lockScreen.visible && SecureLinkLockCpp.mode === "system"
-				        && !SecureLinkLockCpp.screenLocked)
-					SecureLinkLockCpp.unlockWithSystem()
+				if (mainWindow.active) lockScreen.askSystemSoon()
 			}
 		}
 		Connections {
 			target: SecureLinkLockCpp
-			// the Mac unlocked: ask once its lock screen is gone (a moment later), if the app is in front
 			function onScreenUnlocked() {
-				if (lockScreen.visible && SecureLinkLockCpp.mode === "system") touchIdAfterUnlock.restart()
+				// the Mac was locked meanwhile: one more automatic request after its unlock
+				lockScreen.systemAsked = false
+				lockScreen.askSystemSoon()
 			}
 		}
 		Timer {
-			id: touchIdAfterUnlock
+			id: touchIdSoon
 			interval: 700
-			onTriggered: if (mainWindow.active && lockScreen.visible && !SecureLinkLockCpp.screenLocked)
-				SecureLinkLockCpp.unlockWithSystem()
+			onTriggered: {
+				if (mainWindow.active && lockScreen.visible && !lockScreen.systemAsked
+				        && SecureLinkLockCpp.mode === "system" && !SecureLinkLockCpp.screenLocked) {
+					lockScreen.systemAsked = true
+					SecureLinkLockCpp.unlockWithSystem()
+				}
+			}
 		}
 		// nothing under the lock takes a click, a scroll or a key
 		MouseArea {
