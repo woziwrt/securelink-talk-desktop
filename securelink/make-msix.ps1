@@ -1,4 +1,4 @@
-# MSIX package of SecureLink Talk for the Microsoft Store, from the output of local-build-windows.ps1 (C:\b\OUTPUT).
+# MSIX package of SecureLink Talk for the Microsoft Store, from the Setup.exe staging of local-build-windows.ps1.
 # The Store signs the package; -TestSign signs it with a self-made certificate so it can be installed on a test PC.
 #   powershell -ExecutionPolicy Bypass -File C:\sl\src\securelink\make-msix.ps1 `
 #       -Name <Package/Identity/Name> -Publisher "CN=…" -PublisherDisplayName "Securelink s.r.o." [-TestSign]
@@ -11,7 +11,7 @@ param(
 	[switch]$TestSign
 )
 $ErrorActionPreference = 'Stop'
-$src = 'C:\sl\src'; $built = 'C:\b\OUTPUT'; $out = 'C:\sl\out'; $stage = 'C:\sl\msix'
+$src = 'C:\sl\src'; $out = 'C:\sl\out'; $stage = 'C:\sl\msix'
 $kit = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe' | Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $kit) { throw 'makeappx.exe not found (Windows SDK)' }
 $sdkbin = $kit.DirectoryName
@@ -22,6 +22,10 @@ if ($describe -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-(\d+)-g[0-9a-f]+)?') { throw "u
 $commits = if ($matches[4]) { [int]$matches[4] } else { 0 }
 $version = '{0}.{1}.{2}.0' -f $matches[1], $matches[2], ([int]$matches[3] * 1000 + $commits)
 Write-Host "version $version ($describe)"
+
+# the files Setup.exe installs: CPack's NSIS staging of this very build (C:\b\OUTPUT lacks Qt – windeployqt runs at packaging)
+$built = "C:\b\_CPack_Packages\win64\NSIS\SecureLink Talk-$describe-win64"
+if (-not (Test-Path "$built\bin\Qt6Quick.dll")) { throw "no packaged build of $describe in $built – run local-build-windows.ps1 first" }
 
 # the app as installed by Setup.exe, without the SDK's headers, CMake files and import libraries
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
