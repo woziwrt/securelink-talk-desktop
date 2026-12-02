@@ -31,6 +31,8 @@ class SecureLinkLock : public QObject {
 	Q_PROPERTY(QString systemName READ getSystemName CONSTANT)    // "Touch ID" · "heslo Macu" · ""
 	Q_PROPERTY(int blockedSeconds READ getBlockedSeconds NOTIFY changed)
 	Q_PROPERTY(QString error READ getError NOTIFY changed)
+	// the Mac's own lock screen is up: its Touch ID belongs to macOS, the app must not ask for it then
+	Q_PROPERTY(bool screenLocked READ isScreenLocked NOTIFY changed)
 
 public:
 	static SecureLinkLock *getInstance();
@@ -52,12 +54,16 @@ public:
 	Q_INVOKABLE void lockNow();
 	Q_INVOKABLE bool unlockWithPin(const QString &pin);
 	Q_INVOKABLE void unlockWithSystem();
+	bool isScreenLocked() const {
+		return mScreenLocked;
+	}
 	Q_INVOKABLE void clearError();
 
 	void activity(); // a mouse or keyboard event in the app
 
 signals:
 	void changed();
+	void screenUnlocked(); // the Mac was unlocked: time to ask for Touch ID if the app is locked
 
 protected:
 	bool eventFilter(QObject *watched, QEvent *event) override;
@@ -77,11 +83,14 @@ private:
 	static QString systemAuthName();
 	static void systemAuthenticate(const QString &reason, std::function<void(bool ok, QString error)> done);
 	void watchScreenLock();
+	void setScreenLocked(bool locked);
+	static void systemCancel(); // drops a Touch ID request still waiting (the screen locked meanwhile)
 
 	QString mMode;
 	bool mLocked = false;
 	bool mStarted = false;
 	bool mAuthenticating = false;
+	bool mScreenLocked = false;
 	QString mError;
 	QMap<QString, QString> mValues;
 	QDateTime mLastActivity = QDateTime::currentDateTime();

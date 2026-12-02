@@ -269,4 +269,13 @@ void SecureLinkLock::systemAuthenticate(const QString &, std::function<void(bool
 }
 void SecureLinkLock::watchScreenLock() {
 }
+void SecureLinkLock::systemCancel() {
+}
 #endif
+
+void SecureLinkLock::setScreenLocked(bool locked) {
+	if (mScreenLocked == locked) return;
+	mScreenLocked = locked;
+	emit changed();
+	if (!locked) emit screenUnlocked();
+}

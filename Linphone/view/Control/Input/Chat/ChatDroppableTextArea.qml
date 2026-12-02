@@ -193,6 +193,16 @@ Control.Control {
 								wrapMode: TextEdit.WordWrap
 								KeyNavigation.tab: recordButton.visible ? recordButton : sendMessageButton
 								Keys.onPressed: (event) => {
+									// SecureLink: Ctrl+V / Cmd+V of files or a picture attaches them (as a drop);
+									// plain text pastes as before
+									if (event.matches(StandardKey.Paste) && mainItem.dropEnabled) {
+										var pasted = UtilsCpp.getClipboardFiles()
+										if (pasted.length > 0) {
+											mainItem.dropped(pasted)
+											event.accepted = true
+											return
+										}
+									}
 									if ((event.key == Qt.Key_Enter || event.key == Qt.Key_Return))
 										if(!(event.modifiers & Qt.ShiftModifier)) {
 										mainItem.sendMessage()

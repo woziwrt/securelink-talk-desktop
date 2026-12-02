@@ -109,6 +109,8 @@ public:
 	                                     const QString &attachment = QString(),
 	                                     const QString &receiver = QString());
 	Q_INVOKABLE static QString getClipboardText();
+	// SecureLink: files or a picture on the clipboard, as attachments for Ctrl+V / Cmd+V in a conversation
+	Q_INVOKABLE static QStringList getClipboardFiles();
 	Q_INVOKABLE static QString toDateString(QDateTime date, const QString &format = "");
 	Q_INVOKABLE static QString toDateString(QDate date, const QString &format = "");
 	Q_INVOKABLE static QString toDateDayString(const QDateTime &date);

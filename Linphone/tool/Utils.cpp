@@ -50,9 +50,12 @@
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDesktopServices>
+#include <QDir>
 #include <QFileInfo>
 #include <QHostAddress>
+#include <QImage>
 #include <QImageReader>
+#include <QMimeData>
 #include <QMimeDatabase>
 #include <QPainter>
 #include <QProcess>
@@ -670,6 +673,29 @@ void Utils::shareByEmail(const QString &subject,
 QString Utils::getClipboardText() {
 	QClipboard *clipboard = QApplication::clipboard();
 	return clipboard->text();
+}
+
+// SecureLink: Ctrl+V / Cmd+V into a conversation (Martin 2 Dec 2026). Copied files (Explorer, Finder) as they are; a
+// picture alone (a screenshot, "Copy image") as a PNG in the cache folder the app empties at start and at exit. A
+// picture that comes with text (a spreadsheet cell, a web page) stays a text paste.
+QStringList Utils::getClipboardFiles() {
+	QStringList files;
+	const QMimeData *data = QApplication::clipboard()->mimeData();
+	if (!data) return files;
+	if (data->hasUrls()) {
+		for (const QUrl &url : data->urls())
+			if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile()) files << url.toLocalFile();
+		if (!files.isEmpty()) return files;
+	}
+	if (data->hasImage() && !data->hasText()) {
+		const QImage image = qvariant_cast<QImage>(data->imageData());
+		if (image.isNull()) return files;
+		const QString dir = coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs";
+		QDir().mkpath(dir);
+		const QString path = dir + "/SecureLink-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".png";
+		if (image.save(path, "PNG")) files << path;
+	}
+	return files;
 }
 
 QString Utils::getApplicationProduct() {

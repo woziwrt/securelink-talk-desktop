@@ -28,8 +28,17 @@ QString SecureLinkLock::systemAuthName() {
 	return QCoreApplication::translate("SecureLinkLock", "securelink_lock_mac_password");
 }
 
+// the request still waiting for a finger – dropped when the screen locks (macOS owns Touch ID then and the old
+// request would hang, Martin 2 Dec 2026: "the finger is not accepted until I cancel it a few times")
+static LAContext *gPending = nil;
+
+void SecureLinkLock::systemCancel() {
+	if (gPending) [gPending invalidate];
+}
+
 void SecureLinkLock::systemAuthenticate(const QString &reason, std::function<void(bool ok, QString error)> done) {
 	LAContext *context = [[LAContext alloc] init];
+	gPending = context;
 	[context evaluatePolicy:LAPolicyDeviceOwnerAuthentication
 	        localizedReason:reason.toNSString()
 	                  reply:^(BOOL success, NSError *error) {
@@ -39,13 +48,39 @@ void SecureLinkLock::systemAuthenticate(const QString &reason, std::function<voi
 		                      error.code != LAErrorAppCancel)
 			                  message = QString::fromNSString(error.localizedDescription);
 		                  bool ok = success;
+		                  if (gPending == context) gPending = nil;
 		                  QMetaObject::invokeMethod(
 		                      qApp, [done, ok, message]() { done(ok, message); }, Qt::QueuedConnection);
 	                  }];
 }
 
 void SecureLinkLock::watchScreenLock() {
-	auto lock = [this]() { QMetaObject::invokeMethod(this, [this]() { lockNow(); }, Qt::QueuedConnection); };
+	auto lock = [this]() {
+		QMetaObject::invokeMethod(
+		    this,
+		    [this]() {
+			    setScreenLocked(true);
+			    systemCancel();
+			    lockNow();
+		    },
+		    Qt::QueuedConnection);
+	};
+	auto unlocked = [this]() {
+		QMetaObject::invokeMethod(this, [this]() { setScreenLocked(false); }, Qt::QueuedConnection);
+	};
+	// the Mac unlocked again (password or Touch ID on its own lock screen)
+	[[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"com.apple.screenIsUnlocked"
+	                                                             object:nil
+	                                                              queue:nil
+	                                                         usingBlock:^(NSNotification *) {
+		                                                           unlocked();
+	                                                         }];
+	[[[NSWorkspace sharedWorkspace] notificationCenter] addObserverForName:NSWorkspaceSessionDidBecomeActiveNotification
+	                                                                object:nil
+	                                                                 queue:nil
+	                                                            usingBlock:^(NSNotification *) {
+		                                                              unlocked();
+	                                                            }];
 	// the screen saver with password, Ctrl+Cmd+Q, the lid closed
 	[[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"com.apple.screenIsLocked"
 	                                                             object:nil

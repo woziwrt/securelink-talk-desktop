@@ -372,16 +372,32 @@ AbstractWindow {
 			if (visible) {
 				pinInput.text = ""
 				SecureLinkLockCpp.clearError()
-				if (SecureLinkLockCpp.mode === "system" && mainWindow.active) SecureLinkLockCpp.unlockWithSystem()
-				else pinInput.forceActiveFocus()
+				// not while the Mac's own lock screen is up: its Touch ID is macOS's then (asked after the unlock)
+				if (SecureLinkLockCpp.mode === "system" && mainWindow.active && !SecureLinkLockCpp.screenLocked)
+					SecureLinkLockCpp.unlockWithSystem()
+				else if (SecureLinkLockCpp.mode !== "system") pinInput.forceActiveFocus()
 			}
 		}
 		Connections {
 			target: mainWindow
 			function onActiveChanged() {
-				if (mainWindow.active && lockScreen.visible && SecureLinkLockCpp.mode === "system")
+				if (mainWindow.active && lockScreen.visible && SecureLinkLockCpp.mode === "system"
+				        && !SecureLinkLockCpp.screenLocked)
 					SecureLinkLockCpp.unlockWithSystem()
 			}
+		}
+		Connections {
+			target: SecureLinkLockCpp
+			// the Mac unlocked: ask once its lock screen is gone (a moment later), if the app is in front
+			function onScreenUnlocked() {
+				if (lockScreen.visible && SecureLinkLockCpp.mode === "system") touchIdAfterUnlock.restart()
+			}
+		}
+		Timer {
+			id: touchIdAfterUnlock
+			interval: 700
+			onTriggered: if (mainWindow.active && lockScreen.visible && !SecureLinkLockCpp.screenLocked)
+				SecureLinkLockCpp.unlockWithSystem()
 		}
 		// nothing under the lock takes a click, a scroll or a key
 		MouseArea {
