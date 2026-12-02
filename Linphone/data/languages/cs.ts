@@ -2278,6 +2278,30 @@
 <context>
     <name>ChatDroppableTextArea</name>
     <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_cut</source>
+        <extracomment>&quot;Cut&quot;</extracomment>
+        <translation>Vyjmout</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_copy</source>
+        <extracomment>&quot;Copy&quot;</extracomment>
+        <translation>Kopírovat</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_paste</source>
+        <extracomment>&quot;Paste&quot;</extracomment>
+        <translation>Vložit</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_select_all</source>
+        <extracomment>&quot;Select all&quot;</extracomment>
+        <translation>Vybrat vše</translation>
+    </message>
+    <message>
         <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="154"/>
         <source>chat_view_send_area_placeholder_text</source>
         <extracomment>Say something… : placeholder text for sending message text area</extracomment>

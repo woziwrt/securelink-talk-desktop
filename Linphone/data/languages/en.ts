@@ -2385,6 +2385,30 @@
 <context>
     <name>ChatDroppableTextArea</name>
     <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_cut</source>
+        <extracomment>&quot;Cut&quot;</extracomment>
+        <translation>Cut</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_copy</source>
+        <extracomment>&quot;Copy&quot;</extracomment>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_paste</source>
+        <extracomment>&quot;Paste&quot;</extracomment>
+        <translation>Paste</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="1"/>
+        <source>securelink_edit_select_all</source>
+        <extracomment>&quot;Select all&quot;</extracomment>
+        <translation>Select all</translation>
+    </message>
+    <message>
         <location filename="../../view/Control/Input/Chat/ChatDroppableTextArea.qml" line="172"/>
         <source>chat_message_input_accessible_name</source>
         <translation>Message</translation>

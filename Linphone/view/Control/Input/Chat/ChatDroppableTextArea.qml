@@ -195,19 +195,58 @@ Control.Control {
 								Keys.onPressed: (event) => {
 									// SecureLink: Ctrl+V / Cmd+V of files or a picture attaches them (as a drop);
 									// plain text pastes as before
-									if (event.matches(StandardKey.Paste) && mainItem.dropEnabled) {
-										var pasted = UtilsCpp.getClipboardFiles()
-										if (pasted.length > 0) {
-											// after this key event: the new attachment rebuilds the layout
-											Qt.callLater(function() { mainItem.dropped(pasted) })
-											event.accepted = true
-											return
-										}
+									if (event.matches(StandardKey.Paste)) {
+										// after this key event (Qt.callLater inside): an attachment rebuilds the layout
+										sendingTextArea.pasteFromClipboard()
+										event.accepted = true
+										return
 									}
 									if ((event.key == Qt.Key_Enter || event.key == Qt.Key_Return))
 										if(!(event.modifiers & Qt.ShiftModifier)) {
 										mainItem.sendMessage()
 										event.accepted = true
+									}
+								}
+								// SecureLink: paste as with the keyboard – files or a picture attach, text pastes
+								function pasteFromClipboard() {
+									if (mainItem.dropEnabled) {
+										var pasted = UtilsCpp.getClipboardFiles()
+										if (pasted.length > 0) {
+											Qt.callLater(function() { mainItem.dropped(pasted) })
+											return
+										}
+									}
+									sendingTextArea.paste()
+								}
+								// SecureLink: right-click menu (Petr 2 Dec 2026: copy and paste with the mouse did nothing)
+								TapHandler {
+									acceptedButtons: Qt.RightButton
+									onTapped: composerMenu.popup()
+								}
+								Control.Menu {
+									id: composerMenu
+									Control.MenuItem {
+										//: "Cut"
+										text: qsTr("securelink_edit_cut")
+										enabled: sendingTextArea.selectedText.length > 0
+										onTriggered: sendingTextArea.cut()
+									}
+									Control.MenuItem {
+										//: "Copy"
+										text: qsTr("securelink_edit_copy")
+										enabled: sendingTextArea.selectedText.length > 0
+										onTriggered: sendingTextArea.copy()
+									}
+									Control.MenuItem {
+										//: "Paste"
+										text: qsTr("securelink_edit_paste")
+										onTriggered: sendingTextArea.pasteFromClipboard()
+									}
+									Control.MenuItem {
+										//: "Select all"
+										text: qsTr("securelink_edit_select_all")
+										enabled: sendingTextArea.text.length > 0
+										onTriggered: sendingTextArea.selectAll()
 									}
 								}
 								Connections {
