@@ -2752,11 +2752,14 @@ Error</extracomment>
             <numerusform>You can send 12 files maximum at a time. %n files were ignored</numerusform>
         </translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../../core/chat/message/content/ChatMessageContentList.cpp" line="178"/>
         <source>popup_error_file_too_big_message</source>
-        <extracomment>%n files were ignored cause they exceed the maximum size. (Size limit=%2)</extracomment>
-        <translation>%n files were ignored cause they exceed the maximum size. (Size limit=%2)</translation>
+        <extracomment>%n file(s) not added: bigger than %1 MB. %2 = the file names</extracomment>
+        <translation>
+            <numerusform>File not added, it is bigger than %1 MB: %2</numerusform>
+            <numerusform>%n files not added, they are bigger than %1 MB: %2</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../../core/chat/message/content/ChatMessageContentList.cpp" line="187"/>

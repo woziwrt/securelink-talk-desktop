@@ -2619,15 +2619,19 @@ Error</extracomment>
         <extracomment>You can send 12 files maximum at a time. %n files were ignored</extracomment>
         <translation>
             <numerusform>Najednou můžete odeslat maximálně 12 souborů. %n soubor byl ignorován</numerusform>
-            <numerusform>Najednou můžete odeslat maximálně 12 souborů. %n soubory byl ignorovány</numerusform>
+            <numerusform>Najednou můžete odeslat maximálně 12 souborů. %n soubory byly ignorovány</numerusform>
             <numerusform>Najednou můžete odeslat maximálně 12 souborů. %n souborů bylo ignorováno</numerusform>
         </translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../../core/chat/message/content/ChatMessageContentList.cpp" line="167"/>
         <source>popup_error_file_too_big_message</source>
-        <extracomment>%n files were ignored cause they exceed the maximum size. (Size limit=%2)</extracomment>
-        <translation>%n souborů bylo ignorováno, protože překročily maximální velikost. (Limit velikosti = %2)</translation>
+        <extracomment>%n file(s) not added: bigger than %1 MB. %2 = the file names</extracomment>
+        <translation>
+            <numerusform>Soubor se nepřidal, je větší než %1 MB: %2</numerusform>
+            <numerusform>%n soubory se nepřidaly, jsou větší než %1 MB: %2</numerusform>
+            <numerusform>%n souborů se nepřidalo, jsou větší než %1 MB: %2</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../../core/chat/message/content/ChatMessageContentList.cpp" line="176"/>

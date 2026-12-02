@@ -143,6 +143,7 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 
 	mModelConnection->invokeToModel([this, fileList] {
 		int nbTooBig = 0;
+		QStringList tooBigNames;
 		int nbMimeError = 0;
 		QString lastMimeError;
 		QList<QSharedPointer<ChatMessageContentCore>> contentList;
@@ -150,6 +151,7 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 			qint64 fileSize = file.size();
 			if (fileSize > Constants::FileSizeLimit) {
 				++nbTooBig;
+				tooBigNames.append(file.fileName());
 				lWarning() << log().arg("Unable to send file. (Size limit=%1)").arg(Constants::FileSizeLimit);
 				continue;
 			}
@@ -174,8 +176,11 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 			//: Error adding file
 			Utils::showInformationPopup(
 			    tr("popup_error_title"),
-			    //: %n files were ignored cause they exceed the maximum size. (Size limit=%2)
-			    tr("popup_error_file_too_big_message").arg(nbTooBig).arg(Constants::FileSizeLimit), false);
+			    //: %n file(s) not added: bigger than %1 MB. %2 = the file names
+			    tr("popup_error_file_too_big_message", "", nbTooBig)
+			        .arg(Constants::FileSizeLimit / (1024 * 1024))
+			        .arg(tooBigNames.join(QStringLiteral(", "))),
+			    false);
 		}
 		if (nbMimeError > 0) {
 			//: Error adding file

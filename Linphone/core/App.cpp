@@ -350,7 +350,11 @@ App::App(int &argc, char *argv[])
 
 	// If not OpenGL, createRender is never call.
 	QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+#ifndef Q_OS_MACOS
+	// SecureLink: on macOS the window icon would replace the bundle icon (.icns, Apple's tile template) in the Dock
+	// with the bare logo; the Dock takes the bundle icon when none is set.
 	setWindowIcon(QIcon(Constants::WindowIconPath));
+#endif
 	initFonts();
 	//-------------------
 	mOIDCRefreshTimer.setInterval(1000);

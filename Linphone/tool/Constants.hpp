@@ -119,7 +119,9 @@ public:
 
 	// Max image size in bytes. (1Mb)
 	static constexpr qint64 MaxImageSize = 1024000;    // In Bytes.
-	static constexpr qint64 FileSizeLimit = 524288000; // In Bytes.
+	// SecureLink: the attachment limit of our servers (installer FILE_MAX_MB, 100 MiB). A bigger file was
+	// accepted here, then refused by the server and never delivered.
+	static constexpr qint64 FileSizeLimit = 100 * 1024 * 1024; // In Bytes.
 	static constexpr int ThumbnailImageFileWidth = 285;
 	static constexpr int ThumbnailImageFileHeight = 345;
 
