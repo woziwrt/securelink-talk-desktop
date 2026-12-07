@@ -176,7 +176,10 @@ static QString addAccount(const std::shared_ptr<linphone::Core> &core, const std
 	auto server = factory->createAddress(profile->getString("proxy_0", "reg_proxy", ""));
 	const std::string username = profile->getString("auth_info_0", "username", "");
 	const std::string password = profile->getString("auth_info_0", "passwd", "");
-	if (!identity || !server || username.empty() || password.empty()) {
+	// another device of the same person (pairing with the phone, securelink-user device) gets the SHA-256 digest of the
+	// password, never the password itself (Zenbook, 7. 12. 2026: refused as incomplete)
+	const std::string ha1 = profile->getString("auth_info_0", "ha1", "");
+	if (!identity || !server || username.empty() || (password.empty() && ha1.empty())) {
 		lWarning() << "[SecureLink Accounts] the profile has an incomplete account";
 		return "-";
 	}
@@ -260,8 +263,9 @@ static QString addAccount(const std::shared_ptr<linphone::Core> &core, const std
 			params->addCustomParam(std::string(ParamPrefix) + key, profile->getString("app", key, ""));
 	}
 
-	auto auth = factory->createAuthInfo(username, "", password, "", profile->getString("auth_info_0", "realm", domain),
-	                                    domain, profile->getString("auth_info_0", "algorithm", "SHA-256"));
+	auto auth = factory->createAuthInfo(username, "", password, password.empty() ? ha1 : "",
+	                                    profile->getString("auth_info_0", "realm", domain), domain,
+	                                    profile->getString("auth_info_0", "algorithm", "SHA-256"));
 	if (!auth) {
 		lWarning() << "[SecureLink Accounts] the account could not be created";
 		return "-";
