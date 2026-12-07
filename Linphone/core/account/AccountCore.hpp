@@ -43,6 +43,8 @@ public:
 	Q_PROPERTY(
 	    int unreadMessageNotifications READ getUnreadMessageNotifications NOTIFY unreadMessageNotificationsChanged)
 	Q_PROPERTY(QString displayName READ getDisplayName WRITE lSetDisplayName NOTIFY displayNameChanged)
+	// SecureLink: the circle (server) of this account, shown under the name – more circles on one computer
+	Q_PROPERTY(QString circleName READ getCircleName CONSTANT)
 	Q_PROPERTY(QVariantList dialPlans READ getDialPlans CONSTANT)
 	Q_PROPERTY(QVariantMap dialPlan READ getDialPlan WRITE lSetDialPlan NOTIFY dialPlanChanged)
 	Q_PROPERTY(
@@ -118,6 +120,9 @@ public:
 	void onDefaultAccountChanged(bool isDefault);
 	Q_INVOKABLE void removeAccount();
 	QString getDisplayName() const;
+	QString getCircleName() const {
+		return mCircleName;
+	}
 	void onDisplayNameChanged(QString displayName);
 	QVariantList getDialPlans();
 	int getDialPlanIndex(QVariantMap dialPlanString);
@@ -253,6 +258,7 @@ private:
 	QString mIdentityAddress;
 	QString mPictureUri;
 	QString mDisplayName;
+	QString mCircleName;
 	QVariantList mDialPlans;
 	QVariantMap mDialPlan;
 	bool mRegisterEnabled;

@@ -55,6 +55,7 @@ AccountCore::AccountCore(const std::shared_ptr<linphone::Account> &account) : QO
 	mPublishEnabled = params->publishEnabled();
 	// an older build wrote the user name (the account number) as display name: treat it as none
 	if (mDisplayName == Utils::coreStringToAppString(identityAddress->getUsername())) mDisplayName.clear();
+	mCircleName = Utils::coreStringToAppString(SecureLinkAccounts::circleName(core, account)); // SecureLink
 	if (mDisplayName.isEmpty()) {
 		// SecureLink: the person's own name comes with the circle's profile ([securelink_account] my_name, as on the
 		// phones) and is only shown here. It is NOT written into the identity: names stay off the SIP traffic (they

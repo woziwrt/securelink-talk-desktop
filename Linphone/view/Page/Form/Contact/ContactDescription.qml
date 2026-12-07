@@ -11,7 +11,8 @@ ColumnLayout{
 	id: mainItem
 	property AccountGui account: null
 	property string topText: account ? account.core.displayName : ""
-	property string bottomText: account ? SettingsCpp.hideSipAddresses ? UtilsCpp.getUsername(account.core.identityAddress) : account.core.identityAddress : ""
+	// SecureLink: the circle's name instead of the account number – with more circles the same person's name is there twice
+	property string bottomText: account ? (account.core.circleName ? account.core.circleName : SettingsCpp.hideSipAddresses ? UtilsCpp.getUsername(account.core.identityAddress) : account.core.identityAddress) : ""
 	spacing: 0
 	width: topTextItem.implicitWidth
 	Text {
