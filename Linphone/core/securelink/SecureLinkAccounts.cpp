@@ -365,6 +365,18 @@ static QByteArray digestHeader(const QByteArray &challenge,
 	    .toLatin1();
 }
 
+// liblinphone downloads a vCard list holding only a raw pointer to it (FriendList::synchronizeFriendsFromServer): a
+// list removed while its download ran crashed the app as soon as the server asked for the password (iPhone 11, 7. 12.
+// 2026: a wiped circle at start; same SDK here). A removed list is kept alive two minutes, long enough for that
+// download. Linphone thread.
+static void removeFriendList(const std::shared_ptr<linphone::Core> &core,
+                             const std::shared_ptr<linphone::FriendList> &list) {
+	static std::list<std::shared_ptr<linphone::FriendList>> removed;
+	removed.push_back(list);
+	core->removeFriendList(list);
+	QTimer::singleShot(120000, CoreModel::getInstance().get(), [list]() { removed.remove(list); });
+}
+
 // a new list each time (the list liblinphone made does not let its friends go one by one); with more circles the circle
 // goes with each name, so a contact, a call and a message all say it. Linphone thread.
 static void fillDirectory(const std::shared_ptr<linphone::Core> &core,
@@ -392,7 +404,7 @@ static void fillDirectory(const std::shared_ptr<linphone::Core> &core,
 	if (present && lastLoaded[link] == fingerprint) return;
 	lastLoaded[link] = fingerprint;
 	for (const auto &old : core->getFriendsLists())
-		if (old->getUri() == link) core->removeFriendList(old);
+		if (old->getUri() == link) removeFriendList(core, old);
 	auto list = core->createFriendList();
 	if (!list) return;
 	list->setDisplayName(name);
@@ -425,7 +437,7 @@ static void pruneOrphanDirectories(const std::shared_ptr<linphone::Core> &core) 
 		if (std::find(owned.begin(), owned.end(), list->getUri()) != owned.end()) continue;
 		lWarning() << "[SecureLink Accounts] directory" << Utils::coreStringToAppString(list->getDisplayName())
 		           << "belongs to no signed-in account – removed";
-		core->removeFriendList(list);
+		removeFriendList(core, list);
 	}
 }
 
