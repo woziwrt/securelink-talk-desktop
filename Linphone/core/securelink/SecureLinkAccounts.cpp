@@ -93,6 +93,12 @@ static void restoreKeptLogins() {
 	auto core = CoreModel::getInstance()->getCore();
 	if (!core) return;
 	for (const auto &kept : keptLogins) {
+		// only for a circle still on this computer, and only when its login is gone
+		bool owner = false;
+		for (const auto &account : core->getAccountList())
+			owner = owner || (userOf(account) == kept->getUsername() &&
+			                  (domainOf(account) == kept->getDomain() || domainOf(account) == kept->getRealm()));
+		if (!owner) continue;
 		bool present = false;
 		for (const auto &auth : core->getAuthInfoList())
 			present = present || (auth->getUsername() == kept->getUsername() &&
