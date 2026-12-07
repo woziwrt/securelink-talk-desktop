@@ -16,7 +16,9 @@
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUrl>
+
 #include <QUuid>
+#include <map>
 
 static const char *Section = "securelink_account";
 static const char *ParamPrefix = "sl_";
@@ -325,6 +327,15 @@ static void fillDirectory(const std::shared_ptr<linphone::Core> &core,
                           const std::string &link,
                           const std::string &name,
                           const std::string &vcards) {
+	// unchanged since the last download (same people, same number of circles): keep the list as it is. Replacing it
+	// every minute emptied the contacts screen for a moment (Zenbook, 7. 12. 2026)
+	static std::map<std::string, std::string> lastLoaded;
+	const std::string fingerprint = std::to_string(core->getAccountList().size()) + "|" + name + "|" + vcards;
+	bool present = false;
+	for (const auto &existing : core->getFriendsLists())
+		present = present || existing->getUri() == link;
+	if (present && lastLoaded[link] == fingerprint) return;
+	lastLoaded[link] = fingerprint;
 	for (const auto &old : core->getFriendsLists())
 		if (old->getUri() == link) core->removeFriendList(old);
 	auto list = core->createFriendList();

@@ -715,6 +715,12 @@ void CoreModel::onGlobalStateChanged(const std::shared_ptr<linphone::Core> &core
                                      linphone::GlobalState gstate,
                                      const std::string &message) {
 	if (gstate == linphone::GlobalState::On) AccountModel::importFlexiApiSettingsUrls(core);
+	// SecureLink: more circles – the app loads the directories itself, at once (not with the first periodic refresh:
+	// until then the conversations showed numbers instead of names)
+	if (gstate == linphone::GlobalState::On && SecureLinkAccounts::appDownloadsDirectories(core)) {
+		mLastDirectoryRefresh = QDateTime::currentMSecsSinceEpoch();
+		SecureLinkAccounts::refreshDirectories(core);
+	}
 	emit globalStateChanged(core, gstate, message);
 }
 void CoreModel::onIsComposingReceived(const std::shared_ptr<linphone::Core> &core,
