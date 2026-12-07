@@ -412,3 +412,72 @@ void SecureLinkAccounts::refreshDirectories(const std::shared_ptr<linphone::Core
 		});
 	}
 }
+
+std::shared_ptr<linphone::Account>
+SecureLinkAccounts::accountFor(const std::shared_ptr<linphone::Core> &core,
+                               const std::shared_ptr<const linphone::Address> &remote) {
+	if (!core) return nullptr;
+	if (remote)
+		for (const auto &account : core->getAccountList())
+			if (domainOf(account) == remote->getDomain()) return account;
+	return core->getDefaultAccount();
+}
+
+bool SecureLinkAccounts::isOwnLocalAddress(const std::shared_ptr<linphone::Core> &core,
+                                           const std::shared_ptr<const linphone::Address> &local) {
+	if (!core || !local) return false;
+	for (const auto &account : core->getAccountList()) {
+		auto params = account->getParams();
+		auto identity = params ? params->getIdentityAddress() : nullptr;
+		if (identity && local->weakEqual(identity)) return true;
+	}
+	return false;
+}
+
+std::list<std::shared_ptr<linphone::ChatRoom>>
+SecureLinkAccounts::chatRooms(const std::shared_ptr<linphone::Core> &core, const std::string &filter) {
+	std::list<std::shared_ptr<linphone::ChatRoom>> rooms;
+	if (!core) return rooms;
+	for (const auto &account : core->getAccountList())
+		rooms.splice(rooms.end(), account->filterChatRooms(filter));
+	rooms.sort([](const std::shared_ptr<linphone::ChatRoom> &a, const std::shared_ptr<linphone::ChatRoom> &b) {
+		return a->getLastUpdateTime() > b->getLastUpdateTime();
+	});
+	return rooms;
+}
+
+std::list<std::shared_ptr<linphone::CallLog>>
+SecureLinkAccounts::callLogs(const std::shared_ptr<linphone::Core> &core) {
+	std::list<std::shared_ptr<linphone::CallLog>> logs;
+	if (!core) return logs;
+	const auto accounts = core->getAccountList();
+	if (accounts.size() == 1) return accounts.front()->getCallLogs();
+	bool newestFirst = true; // the direction one account's list has, kept for the merged list
+	for (const auto &account : accounts) {
+		auto own = account->getCallLogs();
+		if (own.size() >= 2) newestFirst = own.front()->getStartDate() >= own.back()->getStartDate();
+		logs.splice(logs.end(), own);
+	}
+	logs.sort([newestFirst](const std::shared_ptr<linphone::CallLog> &a, const std::shared_ptr<linphone::CallLog> &b) {
+		return newestFirst ? a->getStartDate() > b->getStartDate() : a->getStartDate() < b->getStartDate();
+	});
+	return logs;
+}
+
+void SecureLinkAccounts::useUploadServerOf(const std::shared_ptr<linphone::Core> &core,
+                                           const std::shared_ptr<linphone::ChatRoom> &room) {
+	if (!core || !room || core->getAccountList().size() <= 1) return;
+	auto account = room->getAccount();
+	if (!account) {
+		auto local = room->getLocalAddress();
+		for (const auto &candidate : core->getAccountList()) {
+			auto identity = candidate->getParams() ? candidate->getParams()->getIdentityAddress() : nullptr;
+			if (local && identity && local->weakEqual(identity)) account = candidate;
+		}
+	}
+	const std::string url = value(core, account, "upload_url");
+	if (!url.empty() && core->getFileTransferServer() != url) {
+		lInfo() << "[SecureLink Accounts] attachments now go to" << Utils::coreStringToAppString(url);
+		core->setFileTransferServer(url);
+	}
+}

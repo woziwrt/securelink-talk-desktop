@@ -19,6 +19,7 @@
  */
 
 #include "ChatModel.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 
 #include <QDebug>
 
@@ -221,6 +222,8 @@ std::shared_ptr<linphone::ChatMessage> ChatModel::createTextMessageFromText(QStr
 std::shared_ptr<linphone::ChatMessage>
 ChatModel::createMessage(QString text, QList<std::shared_ptr<ChatMessageContentModel>> filesContent) {
 	auto message = mMonitor->createEmptyMessage();
+	// SecureLink: the attachment goes to the upload server of this conversation's circle
+	if (!filesContent.isEmpty()) SecureLinkAccounts::useUploadServerOf(mMonitor->getCore(), mMonitor);
 	for (auto &content : filesContent) {
 		message->addFileContent(content->getContent());
 	}

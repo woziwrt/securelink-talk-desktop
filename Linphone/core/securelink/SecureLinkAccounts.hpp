@@ -58,6 +58,25 @@ bool appDownloadsDirectories(const std::shared_ptr<linphone::Core> &core);
 // account owns any more go. Linphone thread (the network itself goes from the main thread).
 void refreshDirectories(const std::shared_ptr<linphone::Core> &core);
 
+// The account of the circle [remote] belongs to (each server knows only its own people), else the default one.
+std::shared_ptr<linphone::Account> accountFor(const std::shared_ptr<linphone::Core> &core,
+                                              const std::shared_ptr<const linphone::Address> &remote);
+
+// a conversation or call log of one of this computer's accounts (Linphone lists only the default account's)
+bool isOwnLocalAddress(const std::shared_ptr<linphone::Core> &core,
+                       const std::shared_ptr<const linphone::Address> &local);
+
+// the conversations of all accounts, newest first – more circles are one list, the names say the circle
+std::list<std::shared_ptr<linphone::ChatRoom>> chatRooms(const std::shared_ptr<linphone::Core> &core,
+                                                         const std::string &filter);
+
+// the call logs of all accounts, in the order one account's getCallLogs() gives them
+std::list<std::shared_ptr<linphone::CallLog>> callLogs(const std::shared_ptr<linphone::Core> &core);
+
+// The upload server is one for the whole core: before sending an attachment, point it at the server of [room]'s
+// circle. Linphone thread.
+void useUploadServerOf(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::ChatRoom> &room);
+
 // Downloads the profile behind a sign-in link (https, our servers only – checked by CoreModel::setFetchConfig) and
 // adds its account next to the existing ones, or updates the same person of the same server in place. Any thread;
 // the result comes as CoreModel::secureLinkAccountAdded(ok, refusal) in the Linphone thread.

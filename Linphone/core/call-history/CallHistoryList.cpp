@@ -21,6 +21,7 @@
 #include "CallHistoryList.hpp"
 #include "CallHistoryGui.hpp"
 #include "core/App.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 #include "model/object/VariantObject.hpp"
 #include "model/tool/ToolModel.hpp"
 #include <QSharedPointer>
@@ -63,10 +64,9 @@ void CallHistoryList::setSelf(QSharedPointer<CallHistoryList> me) {
 			mustBeInLinphoneThread(Q_FUNC_INFO);
 			// Avoid copy to lambdas
 			QList<QSharedPointer<CallHistoryCore>> *callLogs = new QList<QSharedPointer<CallHistoryCore>>();
-			std::list<std::shared_ptr<linphone::CallLog>> linphoneCallLogs;
-			if (auto account = CoreModel::getInstance()->getCore()->getDefaultAccount()) {
-				linphoneCallLogs = account->getCallLogs();
-			}
+			// SecureLink: the calls of every circle on this computer
+			std::list<std::shared_ptr<linphone::CallLog>> linphoneCallLogs =
+			    SecureLinkAccounts::callLogs(CoreModel::getInstance()->getCore());
 			for (auto it : linphoneCallLogs) {
 				auto model = createCallHistoryCore(it);
 				toConnect(model.get());
@@ -89,10 +89,8 @@ void CallHistoryList::setSelf(QSharedPointer<CallHistoryList> me) {
 	mModelConnection->makeConnectToModel(
 	    &CoreModel::callLogUpdated,
 	    [this](const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::CallLog> &callLog) {
-		    if (!CoreModel::getInstance()->getCore()->getDefaultAccount() ||
-		        !CoreModel::getInstance()->getCore()->getDefaultAccount()->getParams() ||
-		        !callLog->getLocalAddress()->weakEqual(
-		            CoreModel::getInstance()->getCore()->getDefaultAccount()->getParams()->getIdentityAddress())) {
+		    if (!SecureLinkAccounts::isOwnLocalAddress(CoreModel::getInstance()->getCore(),
+			                                           callLog->getLocalAddress())) {
 			    lInfo() << "call log does not refer to current account, return";
 			    return;
 		    }
@@ -114,7 +112,7 @@ void CallHistoryList::setSelf(QSharedPointer<CallHistoryList> me) {
 	mModelConnection->makeConnectToCore(&CallHistoryList::lRemoveEntriesForAddress, [this](QString address) {
 		mModelConnection->invokeToModel([this, address]() {
 			auto core = CoreModel::getInstance()->getCore();
-			if (auto account = core->getDefaultAccount()) {
+			for (auto account : core->getAccountList()) { // SecureLink: every circle
 				auto linAddress = ToolModel::interpretUrl(address);
 				if (linAddress) {
 					auto accountAddress = account->getParams() ? account->getParams()->getIdentityAddress() : nullptr;
@@ -128,9 +126,8 @@ void CallHistoryList::setSelf(QSharedPointer<CallHistoryList> me) {
 	});
 	mModelConnection->makeConnectToCore(&CallHistoryList::lRemoveAllEntries, [this]() {
 		mModelConnection->invokeToModel([this]() {
-			if (auto account = CoreModel::getInstance()->getCore()->getDefaultAccount()) {
+			for (auto account : CoreModel::getInstance()->getCore()->getAccountList()) // SecureLink: every circle
 				account->clearCallLogs();
-			}
 		});
 	});
 	emit lUpdate();

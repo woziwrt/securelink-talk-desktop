@@ -22,6 +22,7 @@
 #include "core/App.hpp"
 #include "core/conference/ConferenceInfoCore.hpp"
 #include "core/path/Paths.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 #include "model/core/CoreModel.hpp"
 #include "model/friend/FriendsManager.hpp"
 #include "tool/UriTools.hpp"
@@ -316,7 +317,9 @@ bool ToolModel::createCall(const QString &sipAddress,
 	std::shared_ptr<linphone::Core> core = CoreModel::getInstance()->getCore();
 
 	if (waitRegistrationForCall) {
-		std::shared_ptr<linphone::Account> currentAccount = core->getDefaultAccount();
+		// SecureLink: the account of the circle the callee belongs to (more circles on one computer)
+		std::shared_ptr<linphone::Account> currentAccount =
+		    SecureLinkAccounts::accountFor(core, interpretUrl(sipAddress));
 		if (!currentAccount || currentAccount->getState() != linphone::RegistrationState::Ok) {
 			connect(
 			    CoreModel::getInstance().get(), &CoreModel::accountRegistrationStateChanged,
@@ -374,7 +377,8 @@ bool ToolModel::createCall(const QString &sipAddress,
 		                        Utils::appStringToCoreString(iterator.value()));
 	}
 
-	if (core->getDefaultAccount()) params->setAccount(core->getDefaultAccount());
+	// SecureLink: call from the account of the callee's circle – each server knows only its own people
+	if (auto account = SecureLinkAccounts::accountFor(core, address)) params->setAccount(account);
 	auto call = core->inviteAddressWithParams(address, params);
 	return call != nullptr;
 
@@ -698,7 +702,8 @@ ToolModel::getChatRoomParams(std::shared_ptr<linphone::Call> call, std::shared_p
 	if (!remoteAddress && call) remoteAddress = call->getRemoteAddress()->clone();
 	// remoteAddress->clean();
 	auto account = findAccount(localAddress);
-	if (!account) account = core->getDefaultAccount();
+	// SecureLink: a new conversation goes from the account of the other person's circle
+	if (!account) account = SecureLinkAccounts::accountFor(core, remoteAddress);
 	if (!account) qWarning() << "failed to get account, return";
 	if (!account) return nullptr;
 
@@ -808,7 +813,7 @@ std::shared_ptr<linphone::ChatRoom> ToolModel::createCurrentCallChat(std::shared
 
 std::shared_ptr<linphone::ChatRoom> ToolModel::lookupChatForAddress(std::shared_ptr<linphone::Address> remoteAddress) {
 	auto core = CoreModel::getInstance()->getCore();
-	auto account = core->getDefaultAccount();
+	auto account = SecureLinkAccounts::accountFor(core, remoteAddress); // SecureLink: the other person's circle
 	if (!account) return nullptr;
 	auto localAddress = account->getParams()->getIdentityAddress()->clone();
 	localAddress->clean();
@@ -853,7 +858,9 @@ std::shared_ptr<linphone::ChatRoom>
 ToolModel::createGroupChatRoom(QString subject, std::list<std::shared_ptr<linphone::Address>> participantsAddresses) {
 	lInfo() << "ToolModel: create group chat with subject" << subject;
 	auto core = CoreModel::getInstance()->getCore();
-	auto account = core->getDefaultAccount();
+	// SecureLink: a group lives on one circle's server – the circle of its first member
+	auto account =
+	    SecureLinkAccounts::accountFor(core, participantsAddresses.empty() ? nullptr : participantsAddresses.front());
 
 	auto params = core->createConferenceParams(nullptr);
 	params->enableChat(true);

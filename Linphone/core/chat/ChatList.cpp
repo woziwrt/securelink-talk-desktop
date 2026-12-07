@@ -22,6 +22,7 @@
 #include "ChatCore.hpp"
 #include "ChatGui.hpp"
 #include "core/App.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 #include "model/tool/ToolModel.hpp"
 
 #include <QSharedPointer>
@@ -129,7 +130,9 @@ void ChatList::setSelf(QSharedPointer<ChatList> me) {
 				});
 				return;
 			}
-			auto linphoneChatRooms = currentAccount->filterChatRooms(Utils::appStringToCoreString(mFilter));
+			// SecureLink: the conversations of every circle on this computer, newest first
+			auto linphoneChatRooms = SecureLinkAccounts::chatRooms(CoreModel::getInstance()->getCore(),
+			                                                       Utils::appStringToCoreString(mFilter));
 			for (auto it : linphoneChatRooms) {
 				auto state = it->getState();
 				auto subject = it->getSubject();
@@ -178,7 +181,8 @@ void ChatList::setSelf(QSharedPointer<ChatList> me) {
 	                            const std::shared_ptr<linphone::ChatRoom> &room, bool sendAddSignal = false) {
 		mustBeInLinphoneThread(log().arg(Q_FUNC_INFO));
 		if (!core->getDefaultAccount()) return;
-		if (room->getAccount() != core->getDefaultAccount()) {
+		// SecureLink: a conversation of any circle on this computer, not only of the default account
+		if (!SecureLinkAccounts::isOwnLocalAddress(core, room->getLocalAddress())) {
 			qInfo() << log().arg("Chat room to add does not refer to current account, return");
 			return;
 		}
@@ -187,7 +191,7 @@ void ChatList::setSelf(QSharedPointer<ChatList> me) {
 			return;
 		}
 		bool canAdd = false;
-		auto linphoneChatRooms = core->getDefaultAccount()->filterChatRooms(Utils::appStringToCoreString(mFilter));
+		auto linphoneChatRooms = SecureLinkAccounts::chatRooms(core, Utils::appStringToCoreString(mFilter));
 		for (auto it : linphoneChatRooms) {
 			if (it->getIdentifier() == room->getIdentifier()) {
 				canAdd = true;

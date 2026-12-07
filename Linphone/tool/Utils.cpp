@@ -21,6 +21,7 @@
 #define NOMINMAX
 
 #include "Utils.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 
 #include "UriTools.hpp"
 #include "config.h"
@@ -2326,6 +2327,8 @@ void Utils::sendReplyMessage(ChatMessageGui *message, ChatGui *chatGui, QString 
 		auto chat = chatModel->getMonitor();
 		auto messageToReplyTo = chatMessageModel->getMonitor();
 		auto linMessage = chatModel->createReplyMessage(messageToReplyTo);
+		// SecureLink: the attachment goes to the upload server of this conversation's circle
+		if (!filesContent.isEmpty()) SecureLinkAccounts::useUploadServerOf(chat->getCore(), chat);
 		if (linMessage) {
 			linMessage->addUtf8TextContent(Utils::appStringToCoreString(text));
 			for (auto &content : filesContent) {
@@ -2375,6 +2378,8 @@ void Utils::sendReplaceMessage(ChatMessageGui *message, ChatGui *chatGui, QStrin
 		auto chat = chatModel->getMonitor();
 		auto messageToEdit = chatMessageModel->getMonitor();
 		auto linMessage = chatModel->createReplacesMessage(messageToEdit);
+		// SecureLink: the attachment goes to the upload server of this conversation's circle
+		if (!filesContent.isEmpty()) SecureLinkAccounts::useUploadServerOf(chat->getCore(), chat);
 		if (linMessage) {
 			linMessage->addUtf8TextContent(Utils::appStringToCoreString(text));
 			for (auto &content : filesContent) {
