@@ -76,15 +76,49 @@ std::string SecureLinkAccounts::circleName(const std::shared_ptr<linphone::Core>
 	return name.empty() ? domainOf(account) : name;
 }
 
-std::shared_ptr<const linphone::AuthInfo>
-SecureLinkAccounts::ownAuthInfo(const std::shared_ptr<linphone::Core> &core,
-                                const std::shared_ptr<linphone::Account> &account) {
+std::shared_ptr<const linphone::AuthInfo> SecureLinkAccounts::ownAuthInfo(
+    const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account, bool exact) {
 	const std::string user = userOf(account), domain = domainOf(account);
 	if (core && !user.empty()) {
 		for (const auto &auth : core->getAuthInfoList())
 			if (auth->getUsername() == user && (auth->getDomain() == domain || auth->getRealm() == domain)) return auth;
 	}
-	return account ? account->findAuthInfo() : nullptr;
+	return account && !exact ? account->findAuthInfo() : nullptr;
+}
+
+// the other circles' logins while one circle is being removed (see removeAccount)
+static std::list<std::shared_ptr<linphone::AuthInfo>> keptLogins;
+
+static void restoreKeptLogins() {
+	auto core = CoreModel::getInstance()->getCore();
+	if (!core) return;
+	for (const auto &kept : keptLogins) {
+		bool present = false;
+		for (const auto &auth : core->getAuthInfoList())
+			present = present || (auth->getUsername() == kept->getUsername() &&
+			                      auth->getDomain() == kept->getDomain() && auth->getRealm() == kept->getRealm());
+		if (present) continue;
+		lWarning() << "[SecureLink Accounts] the login of" << Utils::coreStringToAppString(kept->getUsername()) << "@"
+		           << Utils::coreStringToAppString(kept->getDomain()) << "went with the removed circle – put back";
+		core->addAuthInfo(kept);
+	}
+}
+
+void SecureLinkAccounts::removeAccount(const std::shared_ptr<linphone::Core> &core,
+                                       const std::shared_ptr<linphone::Account> &account) {
+	if (!core || !account) return;
+	keptLogins.clear();
+	for (const auto &other : core->getAccountList()) {
+		if (other == account) continue;
+		auto auth = ownAuthInfo(core, other, true);
+		if (auth) keptLogins.push_back(auth->clone());
+	}
+	core->removeAccountWithData(account);
+	if (keptLogins.empty()) return;
+	// liblinphone deletes the logins when the server confirms the unregistration (or at once without a network): look
+	// again a while later as well
+	for (int ms : {0, 2000, 10000, 60000})
+		QTimer::singleShot(ms, CoreModel::getInstance().get(), []() { restoreKeptLogins(); });
 }
 
 void SecureLinkAccounts::adoptAppWideValues(const std::shared_ptr<linphone::Core> &core,
@@ -175,7 +209,7 @@ static QString addAccount(const std::shared_ptr<linphone::Core> &core, const std
 		if (domainOf(old) != domain || userOf(old) == identity->getUsername()) continue;
 		lWarning() << "[SecureLink Accounts] replacing the account" << uriOf(old);
 		auto oldAuth = SecureLinkAccounts::ownAuthInfo(core, old);
-		core->removeAccountWithData(old);
+		SecureLinkAccounts::removeAccount(core, old);
 		// its credentials go once it had time to unregister (otherwise the server keeps ringing the old number)
 		if (oldAuth) {
 			auto auth = oldAuth->clone();
@@ -506,6 +540,7 @@ void SecureLinkAccounts::useUploadServerOf(const std::shared_ptr<linphone::Core>
 
 void SecureLinkAccounts::afterAccountRemoved(const std::shared_ptr<linphone::Core> &core) {
 	if (!core || core->getAccountList().empty()) return;
+	restoreKeptLogins();
 	ensureDefaultAccount(core);
 	if (appDownloadsDirectories(core)) refreshDirectories(core);
 }

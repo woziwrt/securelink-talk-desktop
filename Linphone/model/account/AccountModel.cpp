@@ -67,7 +67,8 @@ AccountModel::AccountModel(const std::shared_ptr<linphone::Account> &account, QO
 				        lInfo() << log().arg("Disabled account removed");
 				        // SecureLink: this circle's own login – findAuthInfo() matches the user name only and could
 						// take another circle's password
-				        auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor);
+				        auto authInfo =
+				            SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor, true);
 				        if (authInfo) {
 					        lInfo() << log().arg("Removing authinfo for disabled account");
 					        CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
@@ -92,7 +93,7 @@ void AccountModel::onRegistrationStateChanged(const std::shared_ptr<linphone::Ac
 	if (mToRemove && (state == linphone::RegistrationState::Cleared || state == linphone::RegistrationState::None)) {
 		lInfo() << log().arg("Account removed on state [%1]").arg((int)state);
 		// SecureLink: this circle's own login (see above)
-		auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor);
+		auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor, true);
 		if (authInfo) {
 			lInfo() << log().arg("Removing authinfo");
 			CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
@@ -170,7 +171,8 @@ void AccountModel::removeAccount() {
 	                        ? Utils::coreStringToAppString(params->getIdentityAddress()->asString())
 	                        : "Null");
 	mToRemove = true;
-	if (mMonitor) core->removeAccountWithData(mMonitor);
+	// SecureLink: keeps the logins of other circles with the same user name (see SecureLinkAccounts::removeAccount)
+	if (mMonitor) SecureLinkAccounts::removeAccount(core, mMonitor);
 }
 
 std::shared_ptr<linphone::Account> AccountModel::getAccount() const {

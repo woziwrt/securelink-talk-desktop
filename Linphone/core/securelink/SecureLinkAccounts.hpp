@@ -34,8 +34,15 @@ std::string circleName(const std::shared_ptr<linphone::Core> &core,
 
 // The login of [account] on its own server. Account::findAuthInfo() matches the user name only: with the same user
 // name in two circles it returns the other circle's login (iPhone 11, 1. 12. 2026).
+// [exact]: only a login of this user name on this server, never liblinphone's guess – for removing one.
 std::shared_ptr<const linphone::AuthInfo> ownAuthInfo(const std::shared_ptr<linphone::Core> &core,
-                                                      const std::shared_ptr<linphone::Account> &account);
+                                                      const std::shared_ptr<linphone::Account> &account,
+                                                      bool exact = false);
+
+// Removes [account] with its data. liblinphone then deletes the account's logins by user name and so also the login of
+// another circle with the same user name – the other circles would ask for a password at their next registration
+// (Zenbook, 7. 12. 2026). Their logins are kept aside and put back. Linphone thread.
+void removeAccount(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
 
 // An account from remote provisioning keeps its server values in the app-wide sections; once a second circle comes,
 // it takes them over as its own (sl_*), so that the next circle's values cannot replace them. Linphone thread.
