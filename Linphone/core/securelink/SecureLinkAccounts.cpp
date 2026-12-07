@@ -330,6 +330,17 @@ static void fillDirectory(const std::shared_ptr<linphone::Core> &core,
 	// unchanged since the last download (same people, same number of circles): keep the list as it is. Replacing it
 	// every minute emptied the contacts screen for a moment (Zenbook, 7. 12. 2026)
 	static std::map<std::string, std::string> lastLoaded;
+	// the circle may have gone while its directory was on the way: a download started just before the removal brought
+	// the removed circle's list back (Zenbook, 7. 12. 2026)
+	bool owned = false;
+	for (const auto &account : core->getAccountList())
+		owned = owned || SecureLinkAccounts::directoryURL(core, account) == link;
+	if (!owned) {
+		lWarning() << "[SecureLink Accounts] directory of" << Utils::coreStringToAppString(name)
+		           << "came after its circle was removed – dropped";
+		lastLoaded.erase(link);
+		return;
+	}
 	const std::string fingerprint = std::to_string(core->getAccountList().size()) + "|" + name + "|" + vcards;
 	bool present = false;
 	for (const auto &existing : core->getFriendsLists())
