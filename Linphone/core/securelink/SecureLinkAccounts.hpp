@@ -77,6 +77,10 @@ std::list<std::shared_ptr<linphone::CallLog>> callLogs(const std::shared_ptr<lin
 // circle. Linphone thread.
 void useUploadServerOf(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::ChatRoom> &room);
 
+// A circle was removed: another account becomes the default one and the removed circle's directory goes (the others
+// lose the circle suffix on the next download). Linphone thread.
+void afterAccountRemoved(const std::shared_ptr<linphone::Core> &core);
+
 // Downloads the profile behind a sign-in link (https, our servers only – checked by CoreModel::setFetchConfig) and
 // adds its account next to the existing ones, or updates the same person of the same server in place. Any thread;
 // the result comes as CoreModel::secureLinkAccountAdded(ok, refusal) in the Linphone thread.

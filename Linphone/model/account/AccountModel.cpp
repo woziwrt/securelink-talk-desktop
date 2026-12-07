@@ -19,6 +19,7 @@
  */
 
 #include "AccountModel.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 
 #include "core/path/Paths.hpp"
 #include "model/core/CoreModel.hpp"
@@ -64,12 +65,15 @@ AccountModel::AccountModel(const std::shared_ptr<linphone::Account> &account, QO
 		        if (account == mMonitor) {
 			        if (mToRemove && account->getState() == linphone::RegistrationState::None) {
 				        lInfo() << log().arg("Disabled account removed");
-				        auto authInfo = mMonitor->findAuthInfo();
+				        // SecureLink: this circle's own login – findAuthInfo() matches the user name only and could
+						// take another circle's password
+				        auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor);
 				        if (authInfo) {
 					        lInfo() << log().arg("Removing authinfo for disabled account");
 					        CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
 				        }
 				        removeUserData(mMonitor);
+				        SecureLinkAccounts::afterAccountRemoved(CoreModel::getInstance()->getCore());
 				        emit removed();
 			        }
 		        }
@@ -87,12 +91,14 @@ void AccountModel::onRegistrationStateChanged(const std::shared_ptr<linphone::Ac
 	// was not registered.
 	if (mToRemove && (state == linphone::RegistrationState::Cleared || state == linphone::RegistrationState::None)) {
 		lInfo() << log().arg("Account removed on state [%1]").arg((int)state);
-		auto authInfo = mMonitor->findAuthInfo();
+		// SecureLink: this circle's own login (see above)
+		auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor);
 		if (authInfo) {
 			lInfo() << log().arg("Removing authinfo");
 			CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
 		}
 		removeUserData(mMonitor);
+		SecureLinkAccounts::afterAccountRemoved(CoreModel::getInstance()->getCore());
 		emit removed();
 	} else if (state == linphone::RegistrationState::Ok) {
 		// Force refreshing notifications when account is connected to retrieve

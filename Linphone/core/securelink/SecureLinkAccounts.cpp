@@ -481,3 +481,9 @@ void SecureLinkAccounts::useUploadServerOf(const std::shared_ptr<linphone::Core>
 		core->setFileTransferServer(url);
 	}
 }
+
+void SecureLinkAccounts::afterAccountRemoved(const std::shared_ptr<linphone::Core> &core) {
+	if (!core || core->getAccountList().empty()) return;
+	ensureDefaultAccount(core);
+	if (appDownloadsDirectories(core)) refreshDirectories(core);
+}
