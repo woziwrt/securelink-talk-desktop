@@ -20,6 +20,7 @@
 
 #include "CoreModel.hpp"
 #include "config.h"
+#include "core/securelink/SecureLinkAccounts.hpp"
 
 #include "model/tool/SecureLinkVfs.hpp"
 #include <QApplication>
@@ -326,6 +327,14 @@ bool CoreModel::setFetchConfig(QString filePath) {
 				    << log().arg("SecureLink: refusing configuration from %1").arg(url.toString(QUrl::RemoveQuery));
 				emit fetchConfigFailed(tr("fetching_config_empty_path_failure_error_message"));
 				return false;
+			}
+			// SecureLink: already signed in – another circle's link adds its account next to the others. Remote
+			// provisioning would prune every stored password and overwrite proxy_0, the first circle
+			// (SecureLinkAccounts)
+			if (!mCore->getAccountList().empty()) {
+				lInfo() << log().arg("SecureLink: adding another circle from %1").arg(url.toString(QUrl::RemoveQuery));
+				SecureLinkAccounts::addFromProvisioning(url.toString());
+				return true;
 			}
 			fetched = mCore->setProvisioningUri(Utils::appStringToCoreString(url.toEncoded())) == 0;
 		}
@@ -662,6 +671,16 @@ void CoreModel::onConfiguringStatus(const std::shared_ptr<linphone::Core> &core,
                                     const std::string &message) {
 	mConfigStatus = status;
 	mConfigMessage = Utils::coreStringToAppString(message);
+	// SecureLink: the sign-in link is single-use – forget it once it worked. Kept, the core fetched it again at every
+	// start (pruning the stored passwords first) and failed on the used link (as on the iPhone, CoreContext.swift)
+	if (status == linphone::ConfiguringState::Successful && core) {
+		auto config = core->getConfig();
+		if (!config->getString("misc", "config-uri", "").empty()) {
+			config->cleanEntry("misc", "config-uri");
+			config->sync();
+			lInfo() << log().arg("SecureLink: provisioning done – removed misc/config-uri");
+		}
+	}
 	emit configuringStatus(core, status, message);
 }
 void CoreModel::onDefaultAccountChanged(const std::shared_ptr<linphone::Core> &core,

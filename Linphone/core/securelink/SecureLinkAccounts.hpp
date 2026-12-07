@@ -1,0 +1,44 @@
+/*
+ * SecureLink: one computer, more circles (as SecureLinkAccounts.swift on the iPhone and SecureLinkAccounts.kt on
+ * Android).
+ *
+ * The first circle signs in through remote provisioning, as before. A sign-in link (invitation or pairing with the
+ * phone) of another circle must not use it: liblinphone prunes every stored auth_info before it applies a profile and
+ * the profile always writes proxy_0 – the first circle would lose its password and its account. So the app downloads
+ * the profile itself and builds the account through the API; the server's own values (directory, support, own name…)
+ * travel in the profile's securelink_account section and are kept with the account as custom parameters sl_*.
+ *
+ * Copyright (C) 2026 Securelink s.r.o. GPLv3.
+ */
+#ifndef SECURELINK_ACCOUNTS_H_
+#define SECURELINK_ACCOUNTS_H_
+
+#include <QString>
+#include <linphone++/linphone.hh>
+
+namespace SecureLinkAccounts {
+
+// the server value [key] of the account (securelink_account of its profile), "" when it has none
+std::string setting(const std::shared_ptr<const linphone::Account> &account, const std::string &key);
+
+// The login of [account] on its own server. Account::findAuthInfo() matches the user name only: with the same user
+// name in two circles it returns the other circle's login (iPhone 11, 1. 12. 2026).
+std::shared_ptr<const linphone::AuthInfo> ownAuthInfo(const std::shared_ptr<linphone::Core> &core,
+                                                      const std::shared_ptr<linphone::Account> &account);
+
+// An account from remote provisioning keeps its server values in the app-wide sections; once a second circle comes,
+// it takes them over as its own (sl_*), so that the next circle's values cannot replace them. Linphone thread.
+void adoptAppWideValues(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
+
+// liblinphone leaves no default account when the default one is removed; the first remaining one takes over.
+// Linphone thread.
+void ensureDefaultAccount(const std::shared_ptr<linphone::Core> &core);
+
+// Downloads the profile behind a sign-in link (https, our servers only – checked by CoreModel::setFetchConfig) and
+// adds its account next to the existing ones, or updates the same person of the same server in place. Any thread;
+// the result comes as CoreModel::secureLinkAccountAdded(ok, refusal) in the Linphone thread.
+void addFromProvisioning(const QString &link);
+
+} // namespace SecureLinkAccounts
+
+#endif

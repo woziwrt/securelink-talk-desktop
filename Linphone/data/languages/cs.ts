@@ -720,6 +720,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>securelink_circle_link_failed</source>
+        <translation>Přihlašovací odkaz nefungoval – už byl použitý nebo propadl. Požádejte správce o nový.</translation>
+    </message>
+    <message>
         <location filename="../../core/App.cpp" line="356"/>
         <source>remote_provisioning_dialog</source>
         <extracomment>Voulez-vous télécharger et appliquer la configuration depuis cette adresse ?</extracomment>
@@ -8754,6 +8758,13 @@ Failed to create 1-1 conversation with %1 !</extracomment>
     <message>
         <source>securelink_check_server_timeout</source>
         <translation>✗ Server %1 neodpovídá (5 s)</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkAccounts</name>
+    <message>
+        <source>securelink_circles_not_allowed</source>
+        <translation>Okruh %1 nedovoluje mít v tomto zařízení i jiné okruhy. Zeptejte se jeho správce.</translation>
     </message>
 </context>
 </TS>

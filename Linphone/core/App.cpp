@@ -476,6 +476,22 @@ void App::connectCoreModel() {
 		    }
 		    setIsRestarting(false);
 	    });
+	// SecureLink: another circle's sign-in link (invitation or pairing) – no restart: back to the main page, or say why
+	// not
+	mCoreModelConnection->makeConnectToModel(&CoreModel::secureLinkAccountAdded, [this](bool ok, QString refusal) {
+		mCoreModelConnection->invokeToCore([this, ok, refusal]() {
+			mustBeInMainThread(log().arg(Q_FUNC_INFO));
+			if (ok) {
+				if (mMainWindow)
+					QMetaObject::invokeMethod(mMainWindow, "openMainPage", Qt::DirectConnection, Q_ARG(QVariant, true));
+				return;
+			}
+			//: "The sign-in link did not work: it has already been used or has expired. Ask the administrator for a new
+			//: one."
+			Utils::showInformationPopup(tr("info_popup_error_title"),
+			                            refusal.isEmpty() ? tr("securelink_circle_link_failed") : refusal, false);
+		});
+	});
 	mCoreModelConnection->makeConnectToModel(&CoreModel::fetchConfigFailed, [this](const QString &message) {
 		if (mMainWindow) {
 			Utils::showInformationPopup(tr("info_popup_error_title"), message, false);

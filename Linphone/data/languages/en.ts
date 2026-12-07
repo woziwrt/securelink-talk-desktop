@@ -751,6 +751,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>securelink_circle_link_failed</source>
+        <translation>The sign-in link did not work: it has already been used or has expired. Ask the administrator for a new one.</translation>
+    </message>
+    <message>
         <location filename="../../core/App.cpp" line="384"/>
         <source>remote_provisioning_dialog</source>
         <extracomment>Voulez-vous télécharger et appliquer la configuration depuis cette adresse ?</extracomment>
@@ -9523,6 +9527,13 @@ Error in the chat</extracomment>
     <message>
         <source>securelink_check_server_timeout</source>
         <translation>✗ Server %1 does not answer (5 s)</translation>
+    </message>
+</context>
+<context>
+    <name>SecureLinkAccounts</name>
+    <message>
+        <source>securelink_circles_not_allowed</source>
+        <translation>Circle %1 does not allow other circles on this device. Ask its administrator.</translation>
     </message>
 </context>
 </TS>

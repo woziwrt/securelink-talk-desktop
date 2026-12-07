@@ -230,6 +230,8 @@ private:
 	                                  const std::shared_ptr<linphone::AudioDevice> &device) override;
 
 signals:
+	// SecureLink: another circle's sign-in link was handled (SecureLinkAccounts); refusal = why not, for the person
+	void secureLinkAccountAdded(bool ok, QString refusal);
 	void accountAdded(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
 	void accountRemoved(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
 	void accountRegistrationStateChanged(const std::shared_ptr<linphone::Core> &core,

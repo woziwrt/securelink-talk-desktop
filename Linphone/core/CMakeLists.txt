@@ -49,6 +49,7 @@ list(APPEND _LINPHONEAPP_SOURCES
 	core/login/SecureLinkPairing.cpp
 	core/lock/SecureLinkLock.cpp
 	core/securelink/SecureLinkInfo.cpp
+	core/securelink/SecureLinkAccounts.cpp
 	core/notifier/Notifier.cpp
 	core/notifier/AbstractNotificationBackend.cpp
 	core/path/Paths.cpp
