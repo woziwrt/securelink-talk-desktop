@@ -123,7 +123,7 @@ void SecureLinkAccounts::removeAccount(const std::shared_ptr<linphone::Core> &co
 	if (keptLogins.empty()) return;
 	// liblinphone deletes the logins when the server confirms the unregistration (or at once without a network): look
 	// again a while later as well
-	for (int ms : {0, 2000, 10000, 60000})
+	for (int ms : {0, 250, 500, 1000, 2000, 5000, 10000, 60000})
 		QTimer::singleShot(ms, CoreModel::getInstance().get(), []() { restoreKeptLogins(); });
 }
 
