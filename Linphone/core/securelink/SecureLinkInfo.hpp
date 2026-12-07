@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 
 class SecureLinkInfo : public QObject {
 	Q_OBJECT
@@ -21,6 +22,9 @@ class SecureLinkInfo : public QObject {
 	Q_PROPERTY(QString emergencyName READ getEmergencyName NOTIFY changed)
 	Q_PROPERTY(QString emergencyPhone READ getEmergencyPhone NOTIFY changed)
 	Q_PROPERTY(QString emergencyEmail READ getEmergencyEmail NOTIFY changed)
+	// one entry per circle (QVariantMap: name, support_email, emergency_name, emergency_phone, emergency_email), the
+	// default account's first – a computer may hold more circles (SecureLinkAccounts)
+	Q_PROPERTY(QVariantList circles READ getCircles NOTIFY changed)
 	Q_PROPERTY(QStringList checkLines READ getCheckLines NOTIFY checkChanged)
 	Q_PROPERTY(bool checking READ isChecking NOTIFY checkChanged)
 
@@ -32,6 +36,9 @@ public:
 	QString getEmergencyName() const { return mValues.value("emergency_name"); }
 	QString getEmergencyPhone() const { return mValues.value("emergency_phone"); }
 	QString getEmergencyEmail() const { return mValues.value("emergency_email"); }
+	QVariantList getCircles() const {
+		return mCircles;
+	}
 	QStringList getCheckLines() const { return mCheckLines; }
 	bool isChecking() const { return mChecking; }
 
@@ -46,6 +53,7 @@ signals:
 private:
 	static bool microphoneAllowed();
 	QMap<QString, QString> mValues;
+	QVariantList mCircles;
 	QStringList mCheckLines;
 	bool mChecking = false;
 };

@@ -49,6 +49,27 @@ std::string SecureLinkAccounts::setting(const std::shared_ptr<const linphone::Ac
 	return params ? params->getCustomParam(ParamPrefix + key) : std::string();
 }
 
+std::string SecureLinkAccounts::value(const std::shared_ptr<linphone::Core> &core,
+                                      const std::shared_ptr<const linphone::Account> &account,
+                                      const std::string &key) {
+	std::string own = setting(account, key);
+	if (!own.empty() || !core) return own;
+	auto config = core->getConfig();
+	const bool alone = core->getAccountList().size() <= 1;
+	if (alone || config->getString(Section, "domain", "") == domainOf(account)) {
+		std::string wide = config->getString(Section, key, "");
+		if (wide.empty() && alone) wide = config->getString("app", key, ""); // a profile from before securelink_account
+		return wide;
+	}
+	return std::string();
+}
+
+std::string SecureLinkAccounts::circleName(const std::shared_ptr<linphone::Core> &core,
+                                           const std::shared_ptr<const linphone::Account> &account) {
+	std::string name = value(core, account, "org_name");
+	return name.empty() ? domainOf(account) : name;
+}
+
 std::shared_ptr<const linphone::AuthInfo>
 SecureLinkAccounts::ownAuthInfo(const std::shared_ptr<linphone::Core> &core,
                                 const std::shared_ptr<linphone::Account> &account) {

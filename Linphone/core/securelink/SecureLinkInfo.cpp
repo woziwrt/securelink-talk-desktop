@@ -6,6 +6,7 @@
 
 #include "config.h"
 #include "core/App.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 #include "model/core/CoreModel.hpp"
 #include "tool/Utils.hpp"
 
@@ -27,20 +28,34 @@ SecureLinkInfo::SecureLinkInfo(QObject *parent) : QObject(parent) {
 
 void SecureLinkInfo::reload() {
 	QMap<QString, QString> values;
+	QVariantList circles;
 	if (CoreModel::getInstance()) {
-		App::postModelBlock([&values]() {
+		App::postModelBlock([&values, &circles]() {
 			auto core = CoreModel::getInstance()->getCore();
 			if (!core) return;
-			auto config = core->getConfig();
-			for (const char *key : {"org_name", "support_email", "emergency_name", "emergency_phone", "emergency_email"}) {
-				// the account's own copy ([securelink_account]) first, then the phone-wide one ([app])
-				std::string value = config->getString("securelink_account", key, "");
-				if (value.empty()) value = config->getString("app", key, "");
-				values[QString::fromLatin1(key)] = Utils::coreStringToAppString(value).trimmed();
+			// the default account first: its values are also the single properties (one circle, as before)
+			auto accounts = core->getAccountList();
+			auto def = core->getDefaultAccount();
+			if (def) {
+				accounts.remove(def);
+				accounts.push_front(def);
+			}
+			for (const auto &account : accounts) {
+				QVariantMap circle;
+				circle["name"] = Utils::coreStringToAppString(SecureLinkAccounts::circleName(core, account)).trimmed();
+				for (const char *key :
+				     {"org_name", "support_email", "emergency_name", "emergency_phone", "emergency_email"})
+					circle[QString::fromLatin1(key)] =
+					    Utils::coreStringToAppString(SecureLinkAccounts::value(core, account, key)).trimmed();
+				if (circles.isEmpty())
+					for (auto it = circle.cbegin(); it != circle.cend(); ++it)
+						values[it.key()] = it.value().toString();
+				circles << circle;
 			}
 		});
 	}
 	mValues = values;
+	mCircles = circles;
 	emit changed();
 }
 
@@ -84,6 +99,7 @@ void SecureLinkInfo::runCheck() {
 		App::postModelBlock([&registration, &servers]() {
 			auto core = CoreModel::getInstance()->getCore();
 			if (!core) return;
+			const bool more = core->getAccountList().size() > 1;
 			for (const auto &account : core->getAccountList()) {
 				auto state = account->getState();
 				QString text;
@@ -106,7 +122,11 @@ void SecureLinkInfo::runCheck() {
 						text = SecureLinkInfo::tr("securelink_check_not_connected");
 				}
 				//: "Sign-in to the server: %1"
-				registration << QString(state == linphone::RegistrationState::Ok ? "✓ " : "✗ ") +
+				// more circles: each line says whose server it is
+				const QString circle =
+				    more ? Utils::coreStringToAppString(SecureLinkAccounts::circleName(core, account)) + ": "
+					     : QString();
+				registration << QString(state == linphone::RegistrationState::Ok ? "✓ " : "✗ ") + circle +
 				                    SecureLinkInfo::tr("securelink_check_registration").arg(text);
 				auto server = account->getParams() ? account->getParams()->getServerAddress() : nullptr;
 				if (server && !server->getDomain().empty()) {

@@ -119,16 +119,41 @@ AbstractMainPage {
 					onClicked: AppCpp.checkForUpdate(true)
 				}
 			}
-			// SecureLink: as the iPhone app's Help – write to support, how it is encrypted, whom to call when a device is lost
-			HelpIconLabelButton {
-				visible: SecureLinkInfoCpp.supportEmail.length > 0
-				Layout.fillWidth: true
-				iconSource: AppIcons.envelope
-				isLink: true
-				//: "Write to support"
-				title: qsTr("securelink_help_write_support")
-				subTitle: SecureLinkInfoCpp.supportEmail
-				onClicked: Qt.openUrlExternally("mailto:" + SecureLinkInfoCpp.supportEmail + "?subject=SecureLink")
+			// SecureLink: as the iPhone app's Help – write to support, how it is encrypted, whom to call when a device is lost.
+			// One block per circle: a computer may hold more circles, each with its own support and administrator
+			Repeater {
+				model: SecureLinkInfoCpp.circles
+				delegate: ColumnLayout {
+					required property var modelData
+					// the circle's name in the titles only when there are more circles
+					property string circleSuffix: SecureLinkInfoCpp.circles.length > 1 ? " – " + modelData.name : ""
+					Layout.fillWidth: true
+					spacing: parent ? parent.spacing : 0
+					HelpIconLabelButton {
+						visible: modelData.support_email.length > 0
+						Layout.fillWidth: true
+						iconSource: AppIcons.envelope
+						isLink: true
+						//: "Write to support"
+						title: qsTr("securelink_help_write_support") + circleSuffix
+						subTitle: modelData.support_email
+						onClicked: Qt.openUrlExternally("mailto:" + modelData.support_email + "?subject=SecureLink")
+					}
+					HelpIconLabelButton {
+						visible: modelData.emergency_phone.length > 0 || modelData.emergency_email.length > 0
+						Layout.fillWidth: true
+						iconSource: AppIcons.phone
+						isLink: modelData.emergency_email.length > 0
+						//: "Lost a device? Call your administrator"
+						title: qsTr("securelink_help_emergency_title") + circleSuffix
+						subTitle: [modelData.emergency_name, modelData.emergency_phone, modelData.emergency_email]
+							.filter(function(v) { return v.length > 0 }).join(" · ")
+						onClicked: {
+							if (modelData.emergency_email.length > 0)
+								Qt.openUrlExternally("mailto:" + modelData.emergency_email + "?subject=SecureLink")
+						}
+					}
+				}
 			}
 			HelpIconLabelButton {
 				Layout.fillWidth: true
@@ -138,20 +163,6 @@ AbstractMainPage {
 				title: qsTr("securelink_help_encryption_title")
 				//: "Calls: X448 + ML-KEM-1024 (post-quantum), voice AES-256-GCM, security word. Messages: end-to-end, post-quantum. Connection to the server: TLS 1.3. Encryption cannot be turned off."
 				subTitle: qsTr("securelink_help_encryption_text")
-			}
-			HelpIconLabelButton {
-				visible: SecureLinkInfoCpp.emergencyPhone.length > 0 || SecureLinkInfoCpp.emergencyEmail.length > 0
-				Layout.fillWidth: true
-				iconSource: AppIcons.phone
-				isLink: SecureLinkInfoCpp.emergencyEmail.length > 0
-				//: "Lost a device? Call your administrator"
-				title: qsTr("securelink_help_emergency_title")
-				subTitle: [SecureLinkInfoCpp.emergencyName, SecureLinkInfoCpp.emergencyPhone, SecureLinkInfoCpp.emergencyEmail]
-					.filter(function(v) { return v.length > 0 }).join(" · ")
-				onClicked: {
-					if (SecureLinkInfoCpp.emergencyEmail.length > 0)
-						Qt.openUrlExternally("mailto:" + SecureLinkInfoCpp.emergencyEmail + "?subject=SecureLink")
-				}
 			}
 			HelpIconLabelButton {
 				Layout.fillWidth: true

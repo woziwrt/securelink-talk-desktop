@@ -21,6 +21,17 @@ namespace SecureLinkAccounts {
 // the server value [key] of the account (securelink_account of its profile), "" when it has none
 std::string setting(const std::shared_ptr<const linphone::Account> &account, const std::string &key);
 
+// The server value [key] for [account]: its own (sl_*); else – an account from remote provisioning – the app-wide
+// profile when it belongs to this account's circle or the account is alone ([securelink_account], older servers [app]).
+// "" = none. Linphone thread.
+std::string value(const std::shared_ptr<linphone::Core> &core,
+                  const std::shared_ptr<const linphone::Account> &account,
+                  const std::string &key);
+
+// the circle's name for the person: the server's org_name, else the domain. Linphone thread.
+std::string circleName(const std::shared_ptr<linphone::Core> &core,
+                       const std::shared_ptr<const linphone::Account> &account);
+
 // The login of [account] on its own server. Account::findAuthInfo() matches the user name only: with the same user
 // name in two circles it returns the other circle's login (iPhone 11, 1. 12. 2026).
 std::shared_ptr<const linphone::AuthInfo> ownAuthInfo(const std::shared_ptr<linphone::Core> &core,

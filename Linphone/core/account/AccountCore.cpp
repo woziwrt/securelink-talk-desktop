@@ -20,6 +20,7 @@
 
 #include "AccountCore.hpp"
 #include "core/App.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
 #include "model/object/VariantObject.hpp"
 #include "model/tool/ToolModel.hpp"
 #include "tool/Utils.hpp"
@@ -58,8 +59,8 @@ AccountCore::AccountCore(const std::shared_ptr<linphone::Account> &account) : QO
 		// SecureLink: the person's own name comes with the circle's profile ([securelink_account] my_name, as on the
 		// phones) and is only shown here. It is NOT written into the identity: names stay off the SIP traffic (they
 		// live in the circle's directory), Linphone would have put it into every From header.
-		auto config = core->getConfig();
-		std::string myName = config ? config->getString("securelink_account", "my_name", "") : "";
+		// each circle sends its own (one computer, more circles: SecureLinkAccounts)
+		std::string myName = SecureLinkAccounts::value(core, account, "my_name");
 		mDisplayName = !myName.empty() ? Utils::coreStringToAppString(myName) : ToolModel::getDisplayName(identityAddress);
 	}
 	mRegisterEnabled = params->registerEnabled();

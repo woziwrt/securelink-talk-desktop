@@ -92,9 +92,14 @@ static void keepRegistrationAtQuit(const std::shared_ptr<linphone::Account> &acc
 
 // SecureLink: new versions come from the circle's own server (instalator files/desktop-update.php), the address the app
 // already uses for its contact directory ([misc] contacts-vcard-list = https://<web host>/dir). Only our servers.
-static void pointUpdateCheckAtCircle(const std::shared_ptr<linphone::Config> &config) {
-	if (!config) return;
-	QUrl dir(Utils::coreStringToAppString(config->getString("misc", "contacts-vcard-list", "")));
+// More circles on one computer: the default account's circle (the SDK's update check signs in with the default
+// account, patch 0004), its own directory address (SecureLinkAccounts), else the app-wide one.
+static void pointUpdateCheckAtCircle(const std::shared_ptr<linphone::Core> &core) {
+	if (!core) return;
+	auto config = core->getConfig();
+	std::string dirUrl = SecureLinkAccounts::value(core, core->getDefaultAccount(), "dir_url");
+	if (dirUrl.empty()) dirUrl = config->getString("misc", "contacts-vcard-list", "");
+	QUrl dir(Utils::coreStringToAppString(dirUrl));
 	QString host = dir.host().toLower();
 	if (dir.scheme() != "https" || !(host == "securelink.cc" || host.endsWith(".securelink.cc"))) return;
 	QString root = "https://" + host + (dir.port() > 0 ? ":" + QString::number(dir.port()) : QString()) + "/desktop";
@@ -126,7 +131,7 @@ void CoreModel::start() {
 	mCore->start();
 	for (const auto &account : mCore->getAccountList())
 		keepRegistrationAtQuit(account);
-	pointUpdateCheckAtCircle(mCore->getConfig());
+	pointUpdateCheckAtCircle(mCore);
 	migrate();
 	setPathAfterStart();
 	if (SettingsModel::clearLocalLdapFriendsUponStartup(config)) {
@@ -485,7 +490,7 @@ bool CoreModel::isCheckVersionRequestedByUser() const {
 void CoreModel::onAccountAdded(const std::shared_ptr<linphone::Core> &core,
                                const std::shared_ptr<linphone::Account> &account) {
 	keepRegistrationAtQuit(account); // a new sign-in: invitation link or pairing with the phone
-	pointUpdateCheckAtCircle(core->getConfig());
+	pointUpdateCheckAtCircle(core);
 	emit accountAdded(core, account);
 }
 void CoreModel::onAccountRemoved(const std::shared_ptr<linphone::Core> &core,
@@ -685,6 +690,7 @@ void CoreModel::onConfiguringStatus(const std::shared_ptr<linphone::Core> &core,
 }
 void CoreModel::onDefaultAccountChanged(const std::shared_ptr<linphone::Core> &core,
                                         const std::shared_ptr<linphone::Account> &account) {
+	pointUpdateCheckAtCircle(core); // more circles: updates come from the default account's server
 	emit defaultAccountChanged(core, account);
 }
 void CoreModel::onDtmfReceived(const std::shared_ptr<linphone::Core> &lc,
