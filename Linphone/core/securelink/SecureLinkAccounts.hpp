@@ -45,6 +45,19 @@ void adoptAppWideValues(const std::shared_ptr<linphone::Core> &core, const std::
 // Linphone thread.
 void ensureDefaultAccount(const std::shared_ptr<linphone::Core> &core);
 
+// The directory address of [account]: its own value, else the app-wide profile of its circle, else liblinphone's
+// directory list when it is this circle's host, else https://<domain>/dir (every SecureLink server). "" = none.
+std::string directoryURL(const std::shared_ptr<linphone::Core> &core,
+                         const std::shared_ptr<linphone::Account> &account);
+
+// More circles: liblinphone cannot pick the right password for each directory, so the app downloads them itself
+// (app-wide directory list removed when the second circle came). Linphone thread.
+bool appDownloadsDirectories(const std::shared_ptr<linphone::Core> &core);
+
+// Downloads every circle's directory with that account's own login into its own contact list; directory lists no
+// account owns any more go. Linphone thread (the network itself goes from the main thread).
+void refreshDirectories(const std::shared_ptr<linphone::Core> &core);
+
 // Downloads the profile behind a sign-in link (https, our servers only – checked by CoreModel::setFetchConfig) and
 // adds its account next to the existing ones, or updates the same person of the same server in place. Any thread;
 // the result comes as CoreModel::secureLinkAccountAdded(ok, refusal) in the Linphone thread.

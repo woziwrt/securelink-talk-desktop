@@ -11,8 +11,12 @@
 #include "tool/Utils.hpp"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QMap>
+#include <QRegularExpression>
 #include <QTimer>
 #include <QUrl>
+#include <QUuid>
 
 static const char *Section = "securelink_account";
 static const char *ParamPrefix = "sl_";
@@ -100,6 +104,9 @@ void SecureLinkAccounts::adoptAppWideValues(const std::shared_ptr<linphone::Core
 			params->addCustomParam(std::string(ParamPrefix) + key, config->getString("app", key, ""));
 	}
 	account->setParams(params);
+	// the app-wide directory list would keep failing with two passwords – the app takes it over (refreshDirectories)
+	config->cleanEntry("misc", "contacts-vcard-list");
+	config->cleanEntry("misc", "fetch_contacts_vcard_list_at_startup");
 	lInfo() << "[SecureLink Accounts]" << uriOf(account) << "keeps its server values itself";
 }
 
@@ -222,6 +229,7 @@ static QString addAccount(const std::shared_ptr<linphone::Core> &core, const std
 		samePerson->setParams(params);
 		core->refreshRegisters();
 		lInfo() << "[SecureLink Accounts] signed in again as" << uriOf(samePerson);
+		SecureLinkAccounts::refreshDirectories(core);
 		return QString();
 	}
 	auto account = core->createAccount(params);
@@ -232,6 +240,7 @@ static QString addAccount(const std::shared_ptr<linphone::Core> &core, const std
 	lInfo() << "[SecureLink Accounts] added the account" << uriOf(account) << "of"
 	        << Utils::coreStringToAppString(SecureLinkAccounts::setting(account, "org_name"));
 	SecureLinkAccounts::ensureDefaultAccount(core);
+	SecureLinkAccounts::refreshDirectories(core);
 	return QString();
 }
 
@@ -251,4 +260,155 @@ void SecureLinkAccounts::addFromProvisioning(const QString &link) {
 			});
 		});
 	});
+}
+
+std::string SecureLinkAccounts::directoryURL(const std::shared_ptr<linphone::Core> &core,
+                                             const std::shared_ptr<linphone::Account> &account) {
+	std::string own = setting(account, "dir_url");
+	if (!own.empty()) return own;
+	const std::string domain = domainOf(account);
+	if (core && !domain.empty()) {
+		auto config = core->getConfig();
+		if (config->getString(Section, "domain", "") == domain) {
+			std::string wide = config->getString(Section, "dir_url", "");
+			if (!wide.empty()) return wide;
+		}
+		// exactly this circle's host: n1's domain securelink.cc is the parent of every other circle's (iPhone
+		// 16, 1. 12.)
+		std::string vcard = config->getString("misc", "contacts-vcard-list", "");
+		if (QUrl(Utils::coreStringToAppString(vcard)).host().toStdString() == domain) return vcard;
+	}
+	if (domain == "securelink.cc" || QString::fromStdString(domain).endsWith(".securelink.cc"))
+		return "https://" + domain + "/dir";
+	return std::string();
+}
+
+bool SecureLinkAccounts::appDownloadsDirectories(const std::shared_ptr<linphone::Core> &core) {
+	if (!core) return false;
+	const auto accounts = core->getAccountList();
+	return accounts.size() > 1 ||
+	       (!accounts.empty() && core->getConfig()->getString("misc", "contacts-vcard-list", "").empty());
+}
+
+// RFC 7616 digest (SHA-256, qop=auth) for a GET – the server is /opt/securelink/www/sl-auth.php (as on the iPhone)
+static QByteArray digestHeader(const QByteArray &challenge,
+                               const QString &user,
+                               const QString &storedHa1,
+                               const QString &password,
+                               const QString &uri) {
+	auto sha = [](const QString &text) {
+		return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
+	};
+	QMap<QString, QString> fields;
+	static const QRegularExpression pattern("(\\w+)=\"?([^\",]*)\"?");
+	auto it = pattern.globalMatch(QString::fromLatin1(challenge));
+	while (it.hasNext()) {
+		auto m = it.next();
+		fields[m.captured(1)] = m.captured(2);
+	}
+	const QString realm = fields.value("realm"), nonce = fields.value("nonce"), opaque = fields.value("opaque");
+	const QString ha1 =
+	    !storedHa1.isEmpty() ? storedHa1 : (password.isEmpty() ? QString() : sha(user + ":" + realm + ":" + password));
+	if (ha1.isEmpty() || nonce.isEmpty()) return QByteArray();
+	const QString cnonce = QUuid::createUuid().toString(QUuid::Id128);
+	const QString nc = "00000001";
+	const QString response = sha(ha1 + ":" + nonce + ":" + nc + ":" + cnonce + ":auth:" + sha("GET:" + uri));
+	return QString("Digest username=\"%1\", realm=\"%2\", nonce=\"%3\", uri=\"%4\", algorithm=SHA-256, qop=auth, "
+	               "nc=%5, cnonce=\"%6\", response=\"%7\", opaque=\"%8\"")
+	    .arg(user, realm, nonce, uri, nc, cnonce, response, opaque)
+	    .toLatin1();
+}
+
+// a new list each time (the list liblinphone made does not let its friends go one by one); with more circles the circle
+// goes with each name, so a contact, a call and a message all say it. Linphone thread.
+static void fillDirectory(const std::shared_ptr<linphone::Core> &core,
+                          const std::string &link,
+                          const std::string &name,
+                          const std::string &vcards) {
+	for (const auto &old : core->getFriendsLists())
+		if (old->getUri() == link) core->removeFriendList(old);
+	auto list = core->createFriendList();
+	if (!list) return;
+	list->setDisplayName(name);
+	list->setUri(link);
+	list->setType(linphone::FriendList::Type::VCard4);
+	core->addFriendList(list);
+	const int count = vcards.empty() ? 0 : list->importFriendsFromVcardBuffer(vcards);
+	if (core->getAccountList().size() > 1) {
+		for (const auto &f : list->getFriends()) {
+			f->edit();
+			f->setName(f->getName() + " · " + name);
+			f->done();
+		}
+	}
+	lInfo() << "[SecureLink Accounts] directory of" << Utils::coreStringToAppString(name) << ":" << count << "people";
+}
+
+// directory lists (vCard4 with an address) that no signed-in account owns any more: the circle was removed. Nothing
+// goes when the directory of some account is not known – better a stale person for a while than a missing directory.
+static void pruneOrphanDirectories(const std::shared_ptr<linphone::Core> &core) {
+	std::list<std::string> owned;
+	for (const auto &account : core->getAccountList()) {
+		std::string link = SecureLinkAccounts::directoryURL(core, account);
+		if (link.empty()) return;
+		owned.push_back(link);
+	}
+	if (owned.empty()) return;
+	for (const auto &list : core->getFriendsLists()) {
+		if (list->getType() != linphone::FriendList::Type::VCard4 || list->getUri().empty()) continue;
+		if (std::find(owned.begin(), owned.end(), list->getUri()) != owned.end()) continue;
+		lWarning() << "[SecureLink Accounts] directory" << Utils::coreStringToAppString(list->getDisplayName())
+		           << "belongs to no signed-in account – removed";
+		core->removeFriendList(list);
+	}
+}
+
+void SecureLinkAccounts::refreshDirectories(const std::shared_ptr<linphone::Core> &core) {
+	if (!core) return;
+	pruneOrphanDirectories(core);
+	for (const auto &account : core->getAccountList()) {
+		const std::string link = directoryURL(core, account);
+		auto auth = ownAuthInfo(core, account);
+		const QString who = uriOf(account);
+		const QUrl url(Utils::coreStringToAppString(link));
+		if (link.empty() || url.scheme() != "https" || !auth) {
+			lWarning() << "[SecureLink Accounts]" << who
+			           << ": no directory address or no login – its people cannot be loaded";
+			continue;
+		}
+		const QString user = Utils::coreStringToAppString(auth->getUsername());
+		const QString ha1 = QString::fromStdString(auth->getAlgorithm()).toUpper() == "SHA-256"
+		                        ? Utils::coreStringToAppString(auth->getHa1())
+		                        : QString();
+		const QString password = Utils::coreStringToAppString(auth->getPassword());
+		const std::string name = circleName(core, account);
+		// network from the main thread, the list in the Linphone thread
+		App::postCoreAsync([url, user, ha1, password, link, name, who]() {
+			auto store = [link, name](const QByteArray &body) {
+				const std::string vcards = body.toStdString();
+				App::postModelAsync([link, name, vcards]() {
+					auto core = CoreModel::getInstance()->getCore();
+					if (core) fillDirectory(core, link, name, vcards);
+				});
+			};
+			SecureLinkHttp::get(
+			    App::getInstance(), url, QByteArray(),
+			    [url, user, ha1, password, who, store](int code, const QByteArray &body, const QByteArray &challenge) {
+				    if (code == 200) return store(body);
+				    QByteArray header =
+				        code == 401 ? digestHeader(challenge, user, ha1, password, url.path()) : QByteArray();
+				    if (header.isEmpty()) {
+					    lWarning() << "[SecureLink Accounts] directory of" << who << "answered" << code
+					               << "– its people stay as they were";
+					    return;
+				    }
+				    SecureLinkHttp::get(App::getInstance(), url, header,
+					                    [who, store](int code, const QByteArray &body, const QByteArray &) {
+					                        if (code == 200) return store(body);
+					                        lWarning() << "[SecureLink Accounts] directory of" << who << "answered"
+					                                   << code << "– its people stay as they were";
+				                        });
+			    });
+		});
+	}
 }

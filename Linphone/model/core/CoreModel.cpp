@@ -230,6 +230,11 @@ void CoreModel::refreshDirectoryIfStale(int minAgeSeconds) {
 	qint64 now = QDateTime::currentMSecsSinceEpoch();
 	if (now - mLastDirectoryRefresh < qint64(minAgeSeconds) * 1000) return;
 	mLastDirectoryRefresh = now;
+	// more circles: the app downloads each circle's directory with that circle's own login (SecureLinkAccounts)
+	if (SecureLinkAccounts::appDownloadsDirectories(mCore)) {
+		SecureLinkAccounts::refreshDirectories(mCore);
+		return;
+	}
 	for (auto list : mCore->getFriendsLists()) {
 		if (list->getType() == linphone::FriendList::Type::VCard4 ||
 		    list->getType() == linphone::FriendList::Type::CardDAV) {

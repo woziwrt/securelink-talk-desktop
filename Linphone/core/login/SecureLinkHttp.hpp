@@ -23,6 +23,11 @@ using Done = std::function<void(int status, const QByteArray &body)>;
 // GET when body is empty, otherwise POST of a JSON body. `done` runs in the thread of `context` (the main thread),
 // and not at all once `context` is gone.
 void send(QObject *context, const QUrl &url, const QByteArray &jsonBody, Done done);
+
+// GET with an Authorization header (empty = none), Accept: text/vcard. `done` also gets the WWW-Authenticate header of
+// a 401, for the digest login (SecureLinkAccounts directories). Same threads as send().
+using GetDone = std::function<void(int status, const QByteArray &body, const QByteArray &wwwAuthenticate)>;
+void get(QObject *context, const QUrl &url, const QByteArray &authorization, GetDone done);
 } // namespace SecureLinkHttp
 
 #endif

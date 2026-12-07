@@ -95,3 +95,35 @@ void SecureLinkHttp::send(QObject *context, const QUrl &url, const QByteArray &j
 	    }];
 	[task resume];
 }
+
+void SecureLinkHttp::get(QObject *context, const QUrl &url, const QByteArray &authorization, GetDone done) {
+	NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url.toNSURL()];
+	request.cachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+	request.timeoutInterval = 30;
+	[request setValue:@"text/vcard" forHTTPHeaderField:@"Accept"];
+	if (!authorization.isEmpty())
+		[request setValue:QString::fromLatin1(authorization).toNSString() forHTTPHeaderField:@"Authorization"];
+	QPointer<QObject> guard(context);
+	const QString host = url.host();
+	NSURLSessionDataTask *task = [secureLinkSession()
+	    dataTaskWithRequest:request
+	      completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+		    int status = 0;
+		    QByteArray challenge;
+		    if (!error && [response isKindOfClass:[NSHTTPURLResponse class]]) {
+			    NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
+			    status = static_cast<int>(http.statusCode);
+			    NSString *header = [http valueForHTTPHeaderField:@"WWW-Authenticate"];
+			    if (header) challenge = QString::fromNSString(header).toLatin1();
+		    } else if (error)
+			    qWarning() << "[SecureLinkHttp]" << host << QString::fromNSString(error.localizedDescription);
+		    QByteArray body = data ? QByteArray::fromNSData(data) : QByteArray();
+		    QMetaObject::invokeMethod(
+		        qApp,
+		        [guard, done, status, body, challenge]() {
+			        if (guard) done(status, body, challenge);
+		        },
+		        Qt::QueuedConnection);
+	    }];
+	[task resume];
+}

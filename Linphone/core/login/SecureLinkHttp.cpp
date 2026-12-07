@@ -30,3 +30,22 @@ void SecureLinkHttp::send(QObject *context, const QUrl &url, const QByteArray &j
 		done(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), reply->readAll());
 	});
 }
+
+void SecureLinkHttp::get(QObject *context, const QUrl &url, const QByteArray &authorization, GetDone done) {
+	static QNetworkAccessManager *network = new QNetworkAccessManager();
+	QNetworkRequest r(url);
+	QSslConfiguration ssl = QSslConfiguration::defaultConfiguration();
+	ssl.setCaCertificates(QSslCertificate::fromPath(Paths::getAppRootCaFilePath(), QSsl::Pem));
+	r.setSslConfiguration(ssl);
+	r.setTransferTimeout(30000);
+	r.setRawHeader("Accept", "text/vcard");
+	if (!authorization.isEmpty()) r.setRawHeader("Authorization", authorization);
+	QNetworkReply *reply = network->get(r);
+	QPointer<QObject> guard(context);
+	QObject::connect(reply, &QNetworkReply::finished, context, [reply, guard, done]() {
+		reply->deleteLater();
+		if (!guard) return;
+		done(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), reply->readAll(),
+		     reply->rawHeader("WWW-Authenticate"));
+	});
+}
