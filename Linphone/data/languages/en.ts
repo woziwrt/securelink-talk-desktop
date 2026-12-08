@@ -2695,6 +2695,30 @@
         <source>conversation_message_edited_label</source>
         <translation>Edited</translation>
     </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_save_file</source>
+        <extracomment>&quot;Save file…&quot;</extracomment>
+        <translation>Save file…</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_save_files</source>
+        <extracomment>&quot;Save files…&quot;</extracomment>
+        <translation>Save files…</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_file_downloading_title</source>
+        <extracomment>&quot;Downloading&quot;</extracomment>
+        <translation>Downloading</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_file_downloading_message</source>
+        <extracomment>&quot;The file is being downloaded, choose Save file again when it is done&quot;</extracomment>
+        <translation>The file is being downloaded. Choose Save file again when it is done.</translation>
+    </message>
 </context>
 <context>
     <name>ChatMessageContentCore</name>
@@ -2720,6 +2744,30 @@
         <source>popup_open_file_error_does_not_exist_message</source>
         <extracomment>Could not open file : unknown path %1</extracomment>
         <translation>Could not open file : unknown path %1</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_title</source>
+        <extracomment>&quot;File saved&quot;</extracomment>
+        <translation>File saved</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_message</source>
+        <extracomment>&quot;%1&quot; = where</extracomment>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_save_error_message</source>
+        <extracomment>&quot;The file %1 could not be saved&quot;</extracomment>
+        <translation>The file %1 could not be saved.</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_to_downloads_message</source>
+        <extracomment>&quot;No app opens this file, it was saved to %1&quot;</extracomment>
+        <translation>No app on this computer opens this file. It was saved to %1</translation>
     </message>
 </context>
 <context>

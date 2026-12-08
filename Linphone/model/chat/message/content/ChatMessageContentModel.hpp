@@ -57,6 +57,11 @@ public:
 	 * Returns true if file saved successfully, false otherwise
 	 */
 	bool saveAs(const QString &path);
+	/**
+	 * SecureLink: copy the plain file into the system Downloads folder under a free name.
+	 * Returns the new path, or an empty string on failure.
+	 */
+	QString saveToDownloads();
 
 	const std::shared_ptr<linphone::Content> &getContent() const;
 
@@ -65,6 +70,7 @@ signals:
 	void fileOffsetChanged();
 	void wasDownloadedChanged(const std::shared_ptr<linphone::Content> &content, bool downloaded);
 	void fileSavedChanged(bool success);
+	void savedToDownloads(QString path); // SecureLink: no app could open the file
 	void filePathChanged(const std::shared_ptr<linphone::Content> &content, QString filePath);
 	void messageStateChanged(linphone::ChatMessage::State state);
 

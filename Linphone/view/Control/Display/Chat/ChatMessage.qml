@@ -1,4 +1,6 @@
+import QtCore
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls.Basic as Control
@@ -28,6 +30,48 @@ Control.Control {
     property var msgState: chatMessage ? chatMessage.core.messageState : LinphoneEnums.ChatMessageState.StateIdle
     hoverEnabled: true
     property bool tabStop: false
+
+    // SecureLink: "Save file…" – the attachments of this message out of the app (they are stored encrypted,
+    // in a hidden folder). One file: a save dialog with its name; several: a folder dialog, each under its name.
+    readonly property var filesProxy: chatBubbleContent.filescontentProxy
+    property var fileToSave: null
+    function saveFiles() {
+        var notDownloaded = false
+        for (var i = 0; i < filesProxy.count; ++i) {
+            var c = filesProxy.getChatMessageContentAtIndex(i)
+            if (c && !c.core.wasDownloaded) { c.core.lDownloadFile(); notDownloaded = true }
+        }
+        if (notDownloaded) {
+            //: "The file is being downloaded, choose Save file again when it is done"
+            UtilsCpp.showInformationPopup(qsTr("chat_message_file_downloading_title"),
+                                          qsTr("chat_message_file_downloading_message"), true)
+            return
+        }
+        if (filesProxy.count === 1) {
+            fileToSave = filesProxy.getChatMessageContentAtIndex(0)
+            saveFileDialog.selectedFile = saveFileDialog.currentFolder + "/" + encodeURIComponent(fileToSave.core.name)
+            saveFileDialog.open()
+        } else if (filesProxy.count > 1) {
+            saveFolderDialog.open()
+        }
+    }
+    FileDialog {
+        id: saveFileDialog
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
+        onAccepted: if (mainItem.fileToSave) mainItem.fileToSave.core.lSaveAs(decodeURIComponent(Utils.getSystemPathFromUri(selectedFile)))  // dialog URLs are percent-encoded
+    }
+    FolderDialog {
+        id: saveFolderDialog
+        currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
+        onAccepted: {
+            var folder = decodeURIComponent(Utils.getSystemPathFromUri(selectedFolder))
+            for (var i = 0; i < mainItem.filesProxy.count; ++i) {
+                var c = mainItem.filesProxy.getChatMessageContentAtIndex(i)
+                if (c) c.core.lSaveAs(folder + "/" + c.core.name)
+            }
+        }
+    }
     focusPolicy: tabStop ? Qt.StrongFocus : Qt.ClickFocus
     Accessible.role: Accessible.ListItem
     Accessible.name: {
@@ -575,6 +619,22 @@ Control.Control {
                             onClicked: {
                                 mainItem.forwardMessageRequested()
                                 optionsMenu.close()
+                            }
+                        }
+                        IconLabelButton {
+                            inverseLayout: true
+                            visible: !mainItem.chatMessage.core.isRetracted && mainItem.filesProxy.count > 0
+                            text: mainItem.filesProxy.count > 1
+                                //: "Save files…"
+                                ? qsTr("chat_message_save_files")
+                                //: "Save file…"
+                                : qsTr("chat_message_save_file")
+                            icon.source: AppIcons.download
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Utils.getSizeWithScreenRatio(45)
+                            onClicked: {
+                                optionsMenu.close()
+                                mainItem.saveFiles()
                             }
                         }
                         Rectangle {

@@ -115,7 +115,7 @@ signals:
 	void lDownloadFile();
 	void lCancelDownloadFile();
 	void lOpenFile(bool showDirectory = false);
-	bool lSaveAs(const QString &path);
+	void lSaveAs(const QString &path);
 
 private:
 	DECLARE_ABSTRACT_OBJECT

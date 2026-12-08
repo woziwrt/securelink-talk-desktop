@@ -2567,6 +2567,30 @@
         <source>chat_message_reactions_accessible_name</source>
         <translation>Zobrazit reakce</translation>
     </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_save_file</source>
+        <extracomment>&quot;Save file…&quot;</extracomment>
+        <translation>Uložit soubor…</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_save_files</source>
+        <extracomment>&quot;Save files…&quot;</extracomment>
+        <translation>Uložit soubory…</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_file_downloading_title</source>
+        <extracomment>&quot;Downloading&quot;</extracomment>
+        <translation>Stahuje se</translation>
+    </message>
+    <message>
+        <location filename="../../view/Control/Display/Chat/ChatMessage.qml" line="0"/>
+        <source>chat_message_file_downloading_message</source>
+        <extracomment>&quot;The file is being downloaded, choose Save file again when it is done&quot;</extracomment>
+        <translation>Soubor se stahuje. Až bude stažený, zvolte znovu Uložit soubor.</translation>
+    </message>
 </context>
 <context>
     <name>ChatMessageContentCore</name>
@@ -2591,6 +2615,30 @@
         <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="112"/>
         <source>info_popup_error_title</source>
         <translation>Chyba</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_title</source>
+        <extracomment>&quot;File saved&quot;</extracomment>
+        <translation>Soubor uložen</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_message</source>
+        <extracomment>&quot;%1&quot; = where</extracomment>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_save_error_message</source>
+        <extracomment>&quot;The file %1 could not be saved&quot;</extracomment>
+        <translation>Soubor %1 se nepodařilo uložit.</translation>
+    </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_file_saved_to_downloads_message</source>
+        <extracomment>&quot;No app opens this file, it was saved to %1&quot;</extracomment>
+        <translation>Tento soubor neotevře žádná aplikace v počítači. Uložil se do %1</translation>
     </message>
 </context>
 <context>

@@ -161,7 +161,9 @@ QString ToolModel::encodeTextToQmlRichFormat(const QString &text,
 
 		for (int i = 0; i < iriParsed.size(); ++i) {
 			bool endsWithComma = false;
-			if (iriParsed[i].second.endsWith(",")) {
+			// SecureLink: only a link gives its trailing comma back after the <a>; plain text lost it ("Ahoj," ->
+			// "Ahoj")
+			if (iriParsed[i].first && iriParsed[i].second.endsWith(",")) {
 				endsWithComma = true;
 				iriParsed[i].second.chop(1);
 			}

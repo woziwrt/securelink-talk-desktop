@@ -22,9 +22,11 @@
 
 #include "model/tool/SecureLinkVfs.hpp"
 #include <QDesktopServices>
+#include <QDir>
 #include <QMessageBox>
 #include <QPainter>
 #include <QQmlApplicationEngine>
+#include <QStandardPaths>
 
 #include "core/App.hpp"
 #include "tool/providers/ExternalImageProvider.hpp"
@@ -158,31 +160,49 @@ void ChatMessageContentModel::openFile(const QString &name, bool wasDownloaded, 
 		if (!QDesktopServices::openUrl(QUrl(
 		        QStringLiteral("file:///%1").arg(showDirectory ? info.absolutePath() : info.absoluteFilePath()))) &&
 		    !showDirectory) {
-			QDesktopServices::openUrl(QUrl(QStringLiteral("file:///%1").arg(info.absolutePath())));
+			// SecureLink: no app opens this file type. The folder of the plain copy is the app's hidden cache,
+			// useless to a user: put a copy into Downloads and show it there instead.
+			QString saved = saveToDownloads();
+			if (!saved.isEmpty()) {
+				QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(saved).absolutePath()));
+				emit savedToDownloads(saved);
+			} else QDesktopServices::openUrl(QUrl(QStringLiteral("file:///%1").arg(info.absolutePath())));
 		}
 	}
 }
 
+// SecureLink: the stored file is encrypted (VFS); always copy the plain copy, and keep that copy, because
+// the chat view and the thumbnails use it. The path comes from QML as a system path, not percent-encoded.
 bool ChatMessageContentModel::saveAs(const QString &path) {
-	QString cachePath = Utils::coreStringToAppString(mContent->exportPlainFile());
-	bool toDelete = true;
+	QString source = SecureLinkVfs::plainFilePath(mContent);
 	bool result = false;
-	if (cachePath.isEmpty()) {
-		cachePath = Utils::coreStringToAppString(mContent->getFilePath());
-		toDelete = false;
+	if (!source.isEmpty() && QFileInfo::exists(source) && !path.isEmpty()) {
+		if (QFileInfo(path).absoluteFilePath() == QFileInfo(source).absoluteFilePath()) {
+			result = true;
+		} else {
+			if (QFile::exists(path)) QFile::remove(path); // the save dialog already asked to replace it
+			result = QFile::copy(source, path);
+		}
 	}
-	if (!cachePath.isEmpty()) {
-		QString decodedPath = QUrl::fromPercentEncoding(path.toUtf8());
-		QFile file(cachePath);
-		QFile newFile(decodedPath);
-		if (newFile.exists()) newFile.remove();
-		result = file.copy(decodedPath);
-		if (toDelete) file.remove();
-		if (result) QDesktopServices::openUrl(QUrl(QStringLiteral("file:///%1").arg(decodedPath)));
-	}
-
+	if (!result) lWarning() << log().arg("Saving the file to [%1] failed").arg(path);
 	emit fileSavedChanged(result);
 	return result;
+}
+
+QString ChatMessageContentModel::saveToDownloads() {
+	QString source = SecureLinkVfs::plainFilePath(mContent);
+	if (source.isEmpty() || !QFileInfo::exists(source)) return QString();
+	QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+	if (folder.isEmpty()) folder = QDir::homePath();
+	QDir().mkpath(folder);
+	QFileInfo info(Utils::coreStringToAppString(mContent->getName()).isEmpty()
+	                   ? source
+					   : Utils::coreStringToAppString(mContent->getName()));
+	QString base = info.completeBaseName(), suffix = info.suffix().isEmpty() ? QString() : "." + info.suffix();
+	QString target = QDir(folder).filePath(base + suffix);
+	for (int i = 2; QFileInfo::exists(target); ++i) // never overwrite: "name (2).ext", "name (3).ext"…
+		target = QDir(folder).filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(i).arg(suffix));
+	return QFile::copy(source, target) ? target : QString();
 }
 
 const std::shared_ptr<linphone::Content> &ChatMessageContentModel::getContent() const {

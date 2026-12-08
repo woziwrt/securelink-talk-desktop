@@ -136,6 +136,34 @@ void ChatMessageContentCore::setSelf(QSharedPointer<ChatMessageContentCore> me) 
 		    });
 	    });
 
+	// SecureLink: "Save file…" in the message menu and the Downloads fallback of lOpenFile.
+	mChatMessageContentModelConnection->makeConnectToCore(
+	    &ChatMessageContentCore::lSaveAs, [this](const QString &path) {
+		    mChatMessageContentModelConnection->invokeToModel([this, path] {
+			    bool saved = mChatMessageContentModel->saveAs(path);
+			    mChatMessageContentModelConnection->invokeToCore([this, saved, path] {
+				    if (saved)
+					    //: "File saved" / "%1" = where
+					    Utils::showInformationPopup(
+					        tr("chat_message_file_saved_title"),
+					        tr("chat_message_file_saved_message").arg(QDir::toNativeSeparators(path)), true);
+				    else
+					    //: "The file %1 could not be saved"
+					    Utils::showInformationPopup(tr("info_popup_error_title"),
+						                            tr("chat_message_file_save_error_message").arg(mName), false);
+			    });
+		    });
+	    });
+	mChatMessageContentModelConnection->makeConnectToModel(
+	    &ChatMessageContentModel::savedToDownloads, [this](QString path) {
+		    mChatMessageContentModelConnection->invokeToCore([this, path] {
+			    Utils::showInformationPopup(
+			        tr("chat_message_file_saved_title"),
+			        //: "No app opens this file, it was saved to %1"
+			        tr("chat_message_file_saved_to_downloads_message").arg(QDir::toNativeSeparators(path)), true);
+		    });
+	    });
+
 	mChatMessageContentModelConnection->makeConnectToCore(&ChatMessageContentCore::lCancelDownloadFile, [this]() {
 		mChatMessageContentModelConnection->invokeToModel([this] { mChatMessageContentModel->cancelDownloadFile(); });
 	});
