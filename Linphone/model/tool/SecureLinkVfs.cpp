@@ -224,7 +224,18 @@ SecureLinkVfs::Result SecureLinkVfs::enable(const QString &dataDir, QString *err
 QString SecureLinkVfs::plainFilePath(const std::shared_ptr<linphone::Content> &content) {
 	if (!content) return QString();
 	std::string path = content->getFilePath();
-	if (path.empty() || !content->isFileEncrypted()) return Utils::coreStringToAppString(path);
+	if (path.empty()) return QString();
+	if (!content->isFileEncrypted()) {
+		// The SDK says "not encrypted" also when it cannot check (the encrypted VFS not set up yet, or the file
+		// cannot be opened through it). Never hand out the encrypted container then: a file starting with the VFS
+		// header is not a plain file (Martin 8. 12. 2026 got one, and Loxone Config called it "invalid content").
+		QFile raw(Utils::coreStringToAppString(path));
+		if (raw.open(QIODevice::ReadOnly) && raw.read(13) == QByteArrayLiteral("bcEncryptedFs")) {
+			qWarning() << "[SecureLinkVfs] encrypted file the SDK did not report as encrypted, not handing it out";
+			return QString();
+		}
+		return Utils::coreStringToAppString(path);
+	}
 	std::lock_guard<std::mutex> lock(gPlainMutex);
 	auto it = gPlainCopies.find(path);
 	if (it != gPlainCopies.end() && QFileInfo::exists(Utils::coreStringToAppString(it->second)))
