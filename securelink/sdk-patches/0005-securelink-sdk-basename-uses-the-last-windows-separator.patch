@@ -1,0 +1,21 @@
+SecureLink: on Windows the received file path mixes separators ("C:/.../files\name.zip"); bctbx_basename took
+"files\name.zip" and the plain copy of an encrypted attachment could not be created in cache/evfs.
+
+diff --git a/bctoolbox/src/utils/port.c b/bctoolbox/src/utils/port.c
+index 5d66a5ed1f..342aa5aa20 100644
+--- a/bctoolbox/src/utils/port.c
++++ b/bctoolbox/src/utils/port.c
+@@ -127,7 +127,13 @@ char *bctbx_dirname(const char *path) {
+ 
+ char *bctbx_basename(const char *path) {
+ 	const char *ptr = strrchr(path, '/');
++#ifdef _WIN32
++	/* Windows paths may mix both separators (e.g. "C:/x/files\name.zip"): the name starts after the last of them. */
++	const char *bs = strrchr(path, '\\');
++	if (bs != NULL && (ptr == NULL || bs > ptr)) ptr = bs;
++#else
+ 	if (ptr == NULL) ptr = strrchr(path, '\\');
++#endif
+ 	if (ptr == NULL) return bctbx_strdup(path);
+ 	return bctbx_strdup(ptr + 1);
+ }
