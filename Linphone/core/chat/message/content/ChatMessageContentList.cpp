@@ -22,6 +22,7 @@
 #include "core/App.hpp"
 #include "core/chat/ChatCore.hpp"
 #include "core/chat/message/content/ChatMessageContentGui.hpp"
+#include "model/tool/SecureLinkVfs.hpp"
 
 #include <QMimeDatabase>
 #include <QSharedPointer>
@@ -85,7 +86,7 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 	mustBeInMainThread(log().arg(Q_FUNC_INFO));
 
 	QStringList finalList;
-	QList<QFileInfo> fileList;
+	QList<QPair<QFileInfo, QString>> fileList; // SecureLink: (user's original file, encrypted copy in storage)
 
 	int nbNotFound = 0;
 	QString lastNotFound;
@@ -118,12 +119,16 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 		if (!soFarSoGood)
 			lWarning() << log().arg(Q_FUNC_INFO)
 			           << QStringLiteral("Unable to create safe file path for: %1.").arg(name);
-		bool success = QFile::copy(path, safeFilePath);
-		if (!success) lWarning() << log().arg(Q_FUNC_INFO) << "Could not copy file into cache directory";
-		file.setFile(safeFilePath);
+		// SecureLink: the copy in the app's files folder is written encrypted (SecureLinkVfs::copyIntoStorage);
+		// size and type are taken from the user's original file – the encrypted copy is not readable as such.
+		bool success = SecureLinkVfs::copyIntoStorage(path, safeFilePath);
+		if (!success) {
+			lWarning() << log().arg(Q_FUNC_INFO) << "Could not copy file into the app's storage";
+			continue;
+		}
 
 		finalList.append(safeFilePath);
-		fileList.append(file);
+		fileList.append(qMakePair(file, safeFilePath));
 	}
 	if (nbNotFound > 0) {
 		//: Error adding file
@@ -147,12 +152,15 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 		int nbMimeError = 0;
 		QString lastMimeError;
 		QList<QSharedPointer<ChatMessageContentCore>> contentList;
-		for (auto &file : fileList) {
+		for (auto &pair : fileList) {
+			const QFileInfo &file = pair.first;  // original: size, name and type
+			const QString &stored = pair.second; // encrypted copy the SDK uploads and keeps
 			qint64 fileSize = file.size();
 			if (fileSize > Constants::FileSizeLimit) {
 				++nbTooBig;
 				tooBigNames.append(file.fileName());
 				lWarning() << log().arg("Unable to send file. (Size limit=%1)").arg(Constants::FileSizeLimit);
+				QFile::remove(stored); // SecureLink: no copy left behind for a file that is not sent
 				continue;
 			}
 			auto name = file.fileName().toStdString();
@@ -163,13 +171,14 @@ void ChatMessageContentList::addFiles(const QStringList &paths) {
 				++nbMimeError;
 				lastMimeError = path;
 				lWarning() << log().arg("Unable to get supported mime type for: `%1`.").arg(path);
+				QFile::remove(stored);
 				continue;
 			}
 			content->setType(Utils::appStringToCoreString(mimeType[0]));
 			content->setSubtype(Utils::appStringToCoreString(mimeType[1]));
 			content->setSize(size_t(fileSize));
 			content->setName(name);
-			content->setFilePath(Utils::appStringToCoreString(path));
+			content->setFilePath(Utils::appStringToCoreString(stored));
 			contentList.append(ChatMessageContentCore::create(content, nullptr));
 		}
 		if (nbTooBig > 0) {

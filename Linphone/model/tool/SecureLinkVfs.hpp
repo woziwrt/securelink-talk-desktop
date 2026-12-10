@@ -39,6 +39,17 @@ Result enable(const QString &dataDir, QString *errorText);
 // Model thread only (it calls the SDK).
 QString plainFilePath(const std::shared_ptr<linphone::Content> &content);
 
+// An attachment we send is kept in the app's files folder (the SDK uploads it from there and shows it in the
+// conversation later). Copy it there through the SDK's default file system: encrypted once the encrypted VFS is on,
+// the same way received attachments are stored. A plain copy left every sent file readable on disk (10 Dec 2026).
+// Returns false when the source cannot be read or the copy cannot be written (nothing is left behind then).
+bool copyIntoStorage(const QString &source, const QString &target);
+
+// Attachments sent by versions before 1.5 were copied into the files folder in plain. At every start (after enable),
+// rewrite any file there that is not an encrypted container through the encrypted VFS – the SDK reads both the same
+// way, so the conversations keep working. Cheap: only the first bytes of each file are read when nothing is to do.
+void encryptPlainStorage(const QString &filesDir);
+
 // Logs written by versions before 1 Dec 2026 hold the account password (belle-sip traffic dump): delete them once,
 // before the logger opens its file. A marker file in dataDir remembers it was done.
 void removeOldLogsOnce(const QString &logsDir, const QString &dataDir);

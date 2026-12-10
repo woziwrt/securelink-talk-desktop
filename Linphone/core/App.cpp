@@ -784,6 +784,8 @@ void App::initCore() {
 			        .arg(vfsError));
 			::exit(EXIT_FAILURE);
 		}
+		// SecureLink 1.5: attachments sent by older versions were kept in plain – encrypt them now
+		SecureLinkVfs::encryptPlainStorage(Paths::getDownloadDirPath());
 	} else {
 		lDebug() << "CoreModel already exists, juste start core";
 		// CoreModel::getInstance()->getCore()->start();

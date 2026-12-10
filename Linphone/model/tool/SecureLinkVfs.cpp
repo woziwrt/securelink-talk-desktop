@@ -11,6 +11,7 @@
 #include "core/path/Paths.hpp"
 #include "tool/Utils.hpp"
 
+#include <bctoolbox/vfs.h>
 #include <linphone++/content.hh>
 #include <linphone++/factory.hh>
 #include <linphone/api/c-factory.h>
@@ -244,6 +245,66 @@ QString SecureLinkVfs::plainFilePath(const std::shared_ptr<linphone::Content> &c
 	if (plain.empty()) return QString();
 	gPlainCopies[path] = plain;
 	return Utils::coreStringToAppString(plain);
+}
+
+bool SecureLinkVfs::copyIntoStorage(const QString &source, const QString &target) {
+	const std::string from = Utils::appStringToCoreString(source), to = Utils::appStringToCoreString(target);
+	// The source is the user's own file (plain): read it as it is, never through the encrypted VFS.
+	bctbx_vfs_file_t *in = bctbx_file_open(bctbx_vfs_get_standard(), from.c_str(), "r");
+	if (!in) return false;
+	bctbx_vfs_file_t *out = bctbx_file_open(bctbx_vfs_get_default(), to.c_str(), "w");
+	if (!out) {
+		bctbx_file_close(in);
+		return false;
+	}
+	std::vector<char> buffer(256 * 1024);
+	off_t offset = 0;
+	bool ok = true;
+	for (;;) {
+		ssize_t n = bctbx_file_read(in, buffer.data(), buffer.size(), offset);
+		if (n < 0) {
+			ok = false;
+			break;
+		}
+		if (n == 0) break;
+		if (bctbx_file_write(out, buffer.data(), size_t(n), offset) != n) {
+			ok = false;
+			break;
+		}
+		offset += n;
+	}
+	bctbx_file_close(in);
+	if (bctbx_file_close(out) != 0) ok = false;
+	if (!ok) QFile::remove(target);
+	return ok;
+}
+
+void SecureLinkVfs::encryptPlainStorage(const QString &filesDir) {
+	QDir dir(filesDir);
+	if (!dir.exists()) return;
+	int done = 0, failed = 0;
+	for (const QFileInfo &fi : dir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot)) {
+		if (fi.fileName().startsWith('.')) continue; // .DS_Store and the like
+		QFile raw(fi.absoluteFilePath());
+		if (!raw.open(QIODevice::ReadOnly)) continue;
+		const bool encrypted = raw.read(13) == QByteArrayLiteral("bcEncryptedFs");
+		raw.close();
+		if (encrypted || fi.size() == 0) continue;
+		// encrypted copy next to it first; the plain file goes only once the copy is complete
+		const QString tmp = fi.absoluteFilePath() + QStringLiteral(".slenc");
+		if (!copyIntoStorage(fi.absoluteFilePath(), tmp)) {
+			++failed;
+			continue;
+		}
+		if (!QFile::remove(fi.absoluteFilePath()) || !QFile::rename(tmp, fi.absoluteFilePath())) {
+			QFile::remove(tmp);
+			++failed;
+			continue;
+		}
+		++done;
+	}
+	if (done || failed)
+		qInfo() << "[SecureLinkVfs] plain attachments encrypted:" << done << "failed:" << failed;
 }
 
 void SecureLinkVfs::removePlainCopies() {
