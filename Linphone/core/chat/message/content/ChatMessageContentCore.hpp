@@ -33,7 +33,7 @@
 
 class ChatMessageContentCore : public QObject, public AbstractObject {
 	Q_OBJECT
-	Q_PROPERTY(QString name READ getName CONSTANT)
+	Q_PROPERTY(QString name READ getName NOTIFY nameChanged)
 	Q_PROPERTY(quint64 fileOffset READ getFileOffset WRITE setFileOffset NOTIFY fileOffsetChanged)
 
 	Q_PROPERTY(QUrl thumbnail READ getThumbnail WRITE setThumbnail NOTIFY thumbnailChanged)
@@ -96,8 +96,11 @@ public:
 	QString getSearchedTextPart() const;
 
 	const std::shared_ptr<ChatMessageContentModel> &getContentModel() const;
+	// SecureLink: the SDK replaced this part of the message by the downloaded file (see ChatMessageCore)
+	void replaceContent(const std::shared_ptr<linphone::Content> &content);
 
 signals:
+	void nameChanged();
 	void msgStateChanged(LinphoneEnums::ChatMessageState state);
 	void thumbnailChanged();
 	void fileOffsetChanged();

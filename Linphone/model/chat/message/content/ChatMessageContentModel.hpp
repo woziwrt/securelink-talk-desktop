@@ -64,6 +64,11 @@ public:
 	QString saveToDownloads();
 
 	const std::shared_ptr<linphone::Content> &getContent() const;
+	/**
+	 * SecureLink: show another content of the same message part. After a download the SDK replaces the
+	 * FileTransferContent by the FileContent it downloaded (and renames the file); the view must follow it.
+	 */
+	void setContent(const std::shared_ptr<linphone::Content> &content);
 
 signals:
 	void thumbnailChanged(QString thumbnail);
@@ -73,6 +78,7 @@ signals:
 	void savedToDownloads(QString path); // SecureLink: no app could open the file
 	void filePathChanged(const std::shared_ptr<linphone::Content> &content, QString filePath);
 	void messageStateChanged(linphone::ChatMessage::State state);
+	void nameChanged(QString name); // SecureLink: the downloaded content carries the real file name
 
 private:
 	DECLARE_ABSTRACT_OBJECT

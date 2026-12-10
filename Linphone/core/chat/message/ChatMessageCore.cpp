@@ -346,7 +346,25 @@ void ChatMessageCore::setSelf(QSharedPointer<ChatMessageCore> me) {
 	mChatMessageModelConnection->makeConnectToModel(
 	    &ChatMessageModel::fileTransferTerminated, [this](const std::shared_ptr<linphone::ChatMessage> &message,
 	                                                      const std::shared_ptr<linphone::Content> &content) {
-		    mChatMessageModelConnection->invokeToCore([this, content] {
+		    // SecureLink: the SDK has just put the downloaded FileContent in place of the FileTransferContent
+		    // (ChatMessagePrivate::replaceContent keeps the position). The views were made from the old list in
+		    // the same order: find the part by its position, not by its name – the name can be empty, or the same
+		    // for several attachments – and let it show the new content.
+		    int position = -1, i = 0;
+		    for (const auto &c : message->getContents()) {
+			    if (c == content) {
+				    position = i;
+				    break;
+			    }
+			    ++i;
+		    }
+		    mChatMessageModelConnection->invokeToCore([this, content, position] {
+			    if (position >= 0 && position < mChatMessageContentList.size()) {
+				    auto contentCore = mChatMessageContentList.at(position);
+				    contentCore->replaceContent(content);
+				    contentCore->setWasDownloaded(true);
+				    return;
+			    }
 			    auto it =
 			        std::find_if(mChatMessageContentList.begin(), mChatMessageContentList.end(),
 			                     [content](QSharedPointer<ChatMessageContentCore> item) {

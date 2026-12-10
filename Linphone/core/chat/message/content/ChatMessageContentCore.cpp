@@ -117,6 +117,14 @@ void ChatMessageContentCore::setSelf(QSharedPointer<ChatMessageContentCore> me) 
 			} else delete error;
 		});
 	});
+	mChatMessageContentModelConnection->makeConnectToModel(&ChatMessageContentModel::nameChanged, [this](QString name) {
+		mChatMessageContentModelConnection->invokeToCore([this, name] {
+			if (mName != name) {
+				mName = name;
+				emit nameChanged();
+			}
+		});
+	});
 	mChatMessageContentModelConnection->makeConnectToModel(
 	    &ChatMessageContentModel::wasDownloadedChanged,
 	    [this](const std::shared_ptr<linphone::Content> &content, bool downloaded) {
@@ -263,6 +271,12 @@ QString ChatMessageContentCore::getUtf8Text() const {
 
 QString ChatMessageContentCore::getName() const {
 	return mName;
+}
+
+void ChatMessageContentCore::replaceContent(const std::shared_ptr<linphone::Content> &content) {
+	if (!content || !mChatMessageContentModelConnection) return;
+	mChatMessageContentModelConnection->invokeToModel(
+	    [this, content] { mChatMessageContentModel->setContent(content); });
 }
 
 quint64 ChatMessageContentCore::getFileSize() const {

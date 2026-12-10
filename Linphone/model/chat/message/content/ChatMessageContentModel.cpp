@@ -208,3 +208,17 @@ QString ChatMessageContentModel::saveToDownloads() {
 const std::shared_ptr<linphone::Content> &ChatMessageContentModel::getContent() const {
 	return mContent;
 }
+
+// SecureLink: the view kept the FileTransferContent the SDK removed after the download; that content still points
+// at the temporary file name (files/<number>), renamed away, so the attachment could be neither opened nor saved,
+// and a click tried to download it again under an empty name (Martin 10. 12. 2026: the second, larger attachment
+// of a message; Petr's Mac: photos sent from his own iPhone).
+void ChatMessageContentModel::setContent(const std::shared_ptr<linphone::Content> &content) {
+	mustBeInLinphoneThread(getClassName() + "::setContent");
+	if (!content || content == mContent) return;
+	mContent = content;
+	QString name = Utils::coreStringToAppString(content->getName());
+	if (name.isEmpty()) name = QFileInfo(Utils::coreStringToAppString(content->getFilePath())).fileName();
+	if (!name.isEmpty()) emit nameChanged(name);
+	createThumbnail(); // plain copy, wasDownloaded and filePath of the new content
+}
