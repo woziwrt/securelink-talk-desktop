@@ -222,6 +222,53 @@ SecureLinkVfs::Result SecureLinkVfs::enable(const QString &dataDir, QString *err
 	return Result::Encrypted;
 }
 
+// Plain copy of an encrypted file in the SDK's cache "evfs" folder (removed at the next start and at exit), read
+// through the default VFS (it decrypts). Empty when the file cannot be decrypted. Caller holds no lock.
+static QString exportPlainCopy(const std::string &path) {
+	std::lock_guard<std::mutex> lock(gPlainMutex);
+	auto it = gPlainCopies.find(path);
+	if (it != gPlainCopies.end() && QFileInfo::exists(Utils::coreStringToAppString(it->second)))
+		return Utils::coreStringToAppString(it->second);
+	const QString dir = Utils::coreStringToAppString(linphone::Factory::get()->getCacheDir(nullptr)) + "/evfs/";
+	QDir().mkpath(dir);
+	const QString name = QFileInfo(Utils::coreStringToAppString(path)).fileName();
+	QString target = dir + name;
+	for (int i = 1; QFileInfo::exists(target); ++i)
+		target = dir + QString::number(i) + "_" + name;
+	bctbx_vfs_file_t *in = bctbx_file_open(bctbx_vfs_get_default(), path.c_str(), "r");
+	if (!in) return QString();
+	const std::string to = Utils::appStringToCoreString(target);
+	bctbx_vfs_file_t *out = bctbx_file_open(bctbx_vfs_get_standard(), to.c_str(), "w");
+	if (!out) {
+		bctbx_file_close(in);
+		return QString();
+	}
+	std::vector<char> buffer(256 * 1024);
+	off_t offset = 0;
+	bool ok = true;
+	for (;;) {
+		ssize_t n = bctbx_file_read(in, buffer.data(), buffer.size(), offset);
+		if (n < 0) {
+			ok = false;
+			break;
+		}
+		if (n == 0) break;
+		if (bctbx_file_write(out, buffer.data(), size_t(n), offset) != n) {
+			ok = false;
+			break;
+		}
+		offset += n;
+	}
+	bctbx_file_close(in);
+	if (bctbx_file_close(out) != 0) ok = false;
+	if (!ok) {
+		QFile::remove(target);
+		return QString();
+	}
+	gPlainCopies[path] = to;
+	return target;
+}
+
 QString SecureLinkVfs::plainFilePath(const std::shared_ptr<linphone::Content> &content) {
 	if (!content) return QString();
 	std::string path = content->getFilePath();
@@ -232,8 +279,11 @@ QString SecureLinkVfs::plainFilePath(const std::shared_ptr<linphone::Content> &c
 		// header is not a plain file (Martin 8. 12. 2026 got one, and Loxone Config called it "invalid content").
 		QFile raw(Utils::coreStringToAppString(path));
 		if (raw.open(QIODevice::ReadOnly) && raw.read(13) == QByteArrayLiteral("bcEncryptedFs")) {
-			qWarning() << "[SecureLinkVfs] encrypted file the SDK did not report as encrypted, not handing it out";
-			return QString();
+			// e.g. an attachment being composed: a plain Content (not a FileContent) always says "not encrypted",
+			// though its file is our encrypted copy (copyIntoStorage). Decrypt it ourselves – never hand out the
+			// container itself.
+			raw.close();
+			return exportPlainCopy(path);
 		}
 		return Utils::coreStringToAppString(path);
 	}
