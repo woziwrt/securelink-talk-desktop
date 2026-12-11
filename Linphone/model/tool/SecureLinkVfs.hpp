@@ -56,6 +56,10 @@ void removeOldLogsOnce(const QString &logsDir, const QString &dataDir);
 
 // Remove the plain copies of attachments (start and exit).
 void removePlainCopies();
+
+// "Block and wipe" of the last circle (SecureLinkWipe): forget the file encryption key at once – every file the app
+// wrote becomes unreadable for good. The running core keeps its copy in memory until the app quits.
+void forgetKeyNow(const QString &dataDir);
 } // namespace SecureLinkVfs
 
 #endif

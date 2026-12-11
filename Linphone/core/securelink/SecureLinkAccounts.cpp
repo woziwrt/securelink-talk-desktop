@@ -7,11 +7,13 @@
 
 #include "core/App.hpp"
 #include "core/login/SecureLinkHttp.hpp"
+#include "core/securelink/SecureLinkWipe.hpp"
 #include "model/core/CoreModel.hpp"
 #include "tool/Utils.hpp"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QMap>
 #include <QRegularExpression>
 #include <QTimer>
@@ -565,4 +567,70 @@ void SecureLinkAccounts::afterAccountRemoved(const std::shared_ptr<linphone::Cor
 	restoreKeptLogins();
 	ensureDefaultAccount(core);
 	if (appDownloadsDirectories(core)) refreshDirectories(core);
+}
+
+void SecureLinkAccounts::checkWipe(const std::shared_ptr<linphone::Core> &core,
+                                   const std::shared_ptr<linphone::Account> &account,
+                                   const char *why) {
+	if (!core || !account) return;
+	const QString who = uriOf(account);
+	if (who.isEmpty()) return;
+	// a refused sign-in repeats with every registration attempt: ask at most once a minute per account
+	static std::map<QString, qint64> lastAsked; // Linphone thread only
+	const qint64 now = QDateTime::currentSecsSinceEpoch();
+	auto last = lastAsked.find(who);
+	if (last != lastAsked.end() && now - last->second < 60) return;
+	lastAsked[who] = now;
+	const std::string dir = directoryURL(core, account);
+	auto auth = ownAuthInfo(core, account, true);
+	const QUrl url(Utils::coreStringToAppString(dir.size() > 4 ? dir.substr(0, dir.size() - 4) + "/wipe" : ""));
+	if (dir.size() <= 4 || dir.compare(dir.size() - 4, 4, "/dir") != 0 || url.scheme() != "https" || !auth) {
+		lWarning() << "[SecureLink Wipe]" << who << ": no directory address or no login – cannot ask about a wipe";
+		return;
+	}
+	const QString user = Utils::coreStringToAppString(auth->getUsername());
+	const QString ha1 = QString::fromStdString(auth->getAlgorithm()).toUpper() == "SHA-256"
+	                        ? Utils::coreStringToAppString(auth->getHa1())
+	                        : QString();
+	const QString password = Utils::coreStringToAppString(auth->getPassword());
+	lInfo() << "[SecureLink Wipe] asking the server whether" << who << "is to be wiped (" << why << ")";
+	// network from the main thread, the deletion in the Linphone thread
+	App::postCoreAsync([url, user, ha1, password, who]() {
+		auto answer = [who](int code, const QByteArray &body) {
+			if (code != 200 || body.trimmed() != "wipe") {
+				lInfo() << "[SecureLink Wipe]" << who << ": the server answered" << code << body.trimmed().left(16)
+				        << "– nothing is deleted";
+				return;
+			}
+			App::postModelAsync([who]() {
+				auto core = CoreModel::getInstance()->getCore();
+				if (!core) return;
+				std::shared_ptr<linphone::Account> current;
+				for (const auto &account : core->getAccountList())
+					if (uriOf(account) == who) current = account;
+				if (!current) return; // already gone
+				lWarning() << "[SecureLink Wipe] the administrator blocked" << who
+				           << "to be wiped – deleting the account and its data";
+				if (core->getAccountList().size() <= 1) {
+					SecureLinkWipe::everything(core); // the last circle: nothing may stay (as the phones)
+					return;
+				}
+				auto login = ownAuthInfo(core, current, true);
+				removeAccount(core, current);
+				// blocked: no unregistration will come that would take the login along
+				if (login) core->removeAuthInfo(login);
+				afterAccountRemoved(core);
+			});
+		};
+		SecureLinkHttp::get(
+		    App::getInstance(), url, QByteArray(),
+		    [url, user, ha1, password, answer](int code, const QByteArray &body, const QByteArray &challenge) {
+			    if (code != 401) return answer(code, body);
+			    const QByteArray header = digestHeader(challenge, user, ha1, password, url.path());
+			    if (header.isEmpty()) return answer(code, QByteArray());
+			    SecureLinkHttp::get(
+			        App::getInstance(), url, header,
+			        [answer](int code, const QByteArray &body, const QByteArray &) { answer(code, body); });
+		    });
+	});
 }

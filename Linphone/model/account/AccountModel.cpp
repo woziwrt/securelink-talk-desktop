@@ -105,6 +105,12 @@ void AccountModel::onRegistrationStateChanged(const std::shared_ptr<linphone::Ac
 		// Force refreshing notifications when account is connected to retrieve
 		// messages received while account was disconnected
 		refreshUnreadNotifications();
+	} else if (state == linphone::RegistrationState::Failed && account && account->getParams() &&
+	           account->getParams()->registerEnabled() &&
+	           (account->getError() == linphone::Reason::Forbidden ||
+	            account->getError() == linphone::Reason::Unauthorized)) {
+		// SecureLink "block and wipe": the server refused this account outright – was it blocked to be wiped?
+		SecureLinkAccounts::checkWipe(CoreModel::getInstance()->getCore(), account, "registration refused");
 	}
 	emit registrationStateChanged(account, state, message);
 }

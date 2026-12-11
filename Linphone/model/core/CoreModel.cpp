@@ -551,6 +551,16 @@ void CoreModel::onAuthenticationRequested(const std::shared_ptr<linphone::Core> 
 			});
 		}
 	}
+	// SecureLink "block and wipe": the server refused the stored login of one of our accounts (blocked, deleted or a
+	// new invitation) – ask whether it was blocked to be wiped. Harmless otherwise: the answer is "keep".
+	if (method == linphone::AuthMethod::HttpDigest && authInfo) {
+		for (const auto &account : core->getAccountList()) {
+			auto identity = account->getParams() ? account->getParams()->getIdentityAddress() : nullptr;
+			if (identity && identity->getUsername() == authInfo->getUsername() &&
+			    (identity->getDomain() == authInfo->getDomain() || identity->getDomain() == authInfo->getRealm()))
+				SecureLinkAccounts::checkWipe(core, account, "sign-in refused");
+		}
+	}
 	emit authenticationRequested(core, authInfo, method);
 }
 void CoreModel::onCallEncryptionChanged(const std::shared_ptr<linphone::Core> &core,

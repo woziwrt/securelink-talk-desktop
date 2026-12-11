@@ -88,6 +88,15 @@ void useUploadServerOf(const std::shared_ptr<linphone::Core> &core, const std::s
 // lose the circle suffix on the next download). Linphone thread.
 void afterAccountRemoved(const std::shared_ptr<linphone::Core> &core);
 
+// "Block and wipe" (securelink-user wipe, as the phones – SecureLinkAccounts.wipeIfAsked on the iPhone): the server
+// refused [account]'s sign-in. Ask /wipe next to the directory, with the account's own login (a blocked account may
+// still ask there), whether its administrator wants this device wiped; at most once a minute per account. Only an
+// explicit "wipe" deletes anything – a plain block, a new invitation or a server fault never does: then the account
+// and its data go, and with the last circle everything the app keeps on this computer (SecureLinkWipe).
+// [why] goes to the log. Linphone thread.
+void checkWipe(const std::shared_ptr<linphone::Core> &core,
+               const std::shared_ptr<linphone::Account> &account,
+               const char *why);
 // Downloads the profile behind a sign-in link (https, our servers only – checked by CoreModel::setFetchConfig) and
 // adds its account next to the existing ones, or updates the same person of the same server in place. Any thread;
 // the result comes as CoreModel::secureLinkAccountAdded(ok, refusal) in the Linphone thread.

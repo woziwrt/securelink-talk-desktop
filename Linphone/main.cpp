@@ -16,6 +16,7 @@ FILE *gStream = NULL;
 #include "core/App.hpp"
 #include "core/logger/QtLogger.hpp"
 #include "core/path/Paths.hpp"
+#include "core/securelink/SecureLinkWipe.hpp"
 
 #include <QApplication>
 #include <QLocale>
@@ -130,6 +131,8 @@ int main(int argc, char *argv[]) {
 	if (!result) lInfo() << message;
 	else lWarning() << message;
 	app->clean();
+	// SecureLink "block and wipe" of the last circle: the folders go now that nothing holds them open (SecureLinkWipe)
+	SecureLinkWipe::finishAfterExit();
 	app = nullptr;
 	cleanStream();
 

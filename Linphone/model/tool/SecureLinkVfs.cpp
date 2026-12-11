@@ -364,6 +364,11 @@ void SecureLinkVfs::removePlainCopies() {
 	if (QFileInfo::exists(dir)) QDir(dir).removeRecursively();
 }
 
+void SecureLinkVfs::forgetKeyNow(const QString &dataDir) {
+	forgetKey(dataDir);
+	qWarning() << "[SecureLink VFS] the file encryption key is forgotten – the files on disk can never be read again";
+}
+
 void SecureLinkVfs::removeOldLogsOnce(const QString &logsDir, const QString &dataDir) {
 	QFile marker(QDir(dataDir).filePath("logs-cleaned-2026-12"));
 	if (marker.exists()) return;

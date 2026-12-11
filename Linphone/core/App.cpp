@@ -86,6 +86,7 @@
 #include "core/login/LoginPage.hpp"
 #include "core/login/SecureLinkPairing.hpp"
 #include "core/lock/SecureLinkLock.hpp"
+#include "core/securelink/SecureLinkWipe.hpp"
 #include "core/securelink/SecureLinkInfo.hpp"
 #include "core/notifier/Notifier.hpp"
 #include "core/participant/ParticipantDeviceProxy.hpp"
@@ -770,6 +771,8 @@ void App::initCore() {
 	mustBeInMainThread(log().arg(Q_FUNC_INFO));
 	// Core. Manage the logger so it must be instantiate at first.
 	if (!CoreModel::getInstance()) {
+		// SecureLink: a "block and wipe" that could not finish at the last exit is completed before anything opens a file
+		SecureLinkWipe::finishPendingAtStart();
 		// SecureLink: old logs held the account password; gone before the logger (CoreModel) opens a new file
 		SecureLinkVfs::removeOldLogsOnce(Paths::getLogsDirPath(), Paths::getAppLocalDirPath());
 		CoreModel::create("", mLinphoneThread);
