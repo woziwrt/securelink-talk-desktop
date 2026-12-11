@@ -17,7 +17,10 @@ Flickable {
     property bool showActions: false // Display actions layout (call buttons)
     property bool showContactMenu: true // Display the dot menu for contacts.
     property bool showFavorites: true // Display the favorites in the header
-    property bool hideSuggestions: false // Hide not stored contacts (not suggestions)
+    // SecureLink: never "Suggestions" – only people from the circle's directory, as on the iPhone. Typing an account
+    // number into the search offered a call and a chat with somebody outside one's groups (11 Dec 2026); the server
+    // refuses that since the same day, but the app must not offer it either.
+    property bool hideSuggestions: true // Hide not stored contacts (not suggestions)
     property bool showMe: true // Wether to display current account address or not (disabled for adding participants)
     property string highlightText: searchText // Bold characters in Display name.
     property var sourceFlags: LinphoneEnums.MagicSearchSource.All
