@@ -508,6 +508,13 @@ void CoreModel::onAccountRegistrationStateChanged(const std::shared_ptr<linphone
                                                   const std::shared_ptr<linphone::Account> &account,
                                                   linphone::RegistrationState state,
                                                   const std::string &message) {
+	// SecureLink "block and wipe": the server refused this account outright – was it blocked to be wiped? Here, not in
+	// AccountModel: after a 403 liblinphone does not try again, and the first refusal at start comes before the
+	// window's account models listen (Windows VM, 11 Dec 2026: the second circle never asked).
+	if (state == linphone::RegistrationState::Failed && account && account->getParams() &&
+	    account->getParams()->registerEnabled() &&
+	    (account->getError() == linphone::Reason::Forbidden || account->getError() == linphone::Reason::Unauthorized))
+		SecureLinkAccounts::checkWipe(core, account, "registration refused");
 	emit accountRegistrationStateChanged(core, account, state, message);
 }
 void CoreModel::onAuthenticationRequested(const std::shared_ptr<linphone::Core> &core,
