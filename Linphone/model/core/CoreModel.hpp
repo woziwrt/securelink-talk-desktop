@@ -113,6 +113,7 @@ private:
 	QString mConfigPath;
 	QTimer *mIterateTimer = nullptr;
 	QTimer *mDirectoryTimer = nullptr;
+	QTimer *mWipeTimer = nullptr;     // SecureLink: asks the server about "block and wipe" while the app runs
 	qint64 mLastDirectoryRefresh = 0; // ms since epoch
 	QMap<QString, OIDCModel *> mOpenIdConnections;
 	std::shared_ptr<MagicSearchModel> mMagicSearch;

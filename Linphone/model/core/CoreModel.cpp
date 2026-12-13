@@ -86,7 +86,8 @@ static void keepRegistrationAtQuit(const std::shared_ptr<linphone::Account> &acc
 	auto changed = params->clone();
 	changed->enableUnregisterAtStop(false);
 	account->setParams(changed);
-	lInfo() << "[SecureLink]" << Utils::coreStringToAppString(account->getParams()->getIdentityAddress()->asStringUriOnly())
+	lInfo() << "[SecureLink]"
+	        << Utils::coreStringToAppString(account->getParams()->getIdentityAddress()->asStringUriOnly())
 	        << "stays registered when the app quits";
 }
 
@@ -113,7 +114,7 @@ void CoreModel::start() {
 	setPathBeforeCreation();
 	mCore =
 	    linphone::Factory::get()->createCore(Utils::appStringToCoreString(Paths::getConfigFilePath(mConfigPath)),
-	                                         Utils::appStringToCoreString(Paths::getFactoryConfigFilePath()), nullptr);
+		                                     Utils::appStringToCoreString(Paths::getFactoryConfigFilePath()), nullptr);
 	setMonitor(mCore);
 	mCore->usePreviewWindow(true);
 	// Force capture/display.
@@ -160,6 +161,20 @@ void CoreModel::start() {
 	connect(mDirectoryTimer, &QTimer::timeout, [this]() { refreshDirectoryIfStale(60); });
 	mDirectoryTimer->start();
 	mLastDirectoryRefresh = QDateTime::currentMSecsSinceEpoch(); // the core loads it itself at start
+
+	// SecureLink "block and wipe" while the app runs: a computer stays registered for a year (reg_expires, kept at
+	// quit so messages reach it later), so a refused registration – the usual trigger of checkWipe – only comes after
+	// a restart or a network change. A stolen laptop left running kept its data (Zenbook, 13 Dec 2026). Ask the server
+	// every few minutes as well; it answers "keep" to everybody not blocked for wiping, and only proves the device's
+	// own login, so the check reveals nothing and costs two small requests per circle.
+	mWipeTimer = new QTimer(this);
+	mWipeTimer->setInterval(5 * 60 * 1000);
+	connect(mWipeTimer, &QTimer::timeout, [this]() {
+		for (const auto &account : mCore->getAccountList())
+			if (account->getParams() && account->getParams()->registerEnabled())
+				SecureLinkAccounts::checkWipe(mCore, account, "periodic check");
+	});
+	mWipeTimer->start();
 
 	auto linphoneSearch = mCore->createMagicSearch();
 	linphoneSearch->setLimitedSearch(true);
@@ -420,7 +435,7 @@ void CoreModel::migrate() {
 				        << "for version 6. publish expires =" << Constants::DefaultPublishExpires;
 			}
 			if (rcVersion < 7) { // First 6.x
-				                 // 6.x reg_route added to use/create-app-sip-account.rc files on 6.x
+			                     // 6.x reg_route added to use/create-app-sip-account.rc files on 6.x
 				if (newParams->getRoutesAddresses().empty()) {
 					std::list<std::shared_ptr<linphone::Address>> routes;
 					routes.push_back(ToolModel::interpretUrl(Constants::DefaultRouteAddress));
@@ -445,8 +460,8 @@ void CoreModel::migrate() {
 	}
 
 	if (rcVersion < 7) { // 6.x
-		                 // Video policy added to all 6.x rc files - done via config as API calls only saves config for
-		                 // these when core is ready.
+	                     // Video policy added to all 6.x rc files - done via config as API calls only saves config for
+	                     // these when core is ready.
 		if (!config->hasEntry("video", "automatically_accept")) config->setInt("video", "automatically_accept", 1);
 		if (!config->hasEntry("video", "automatically_initiate")) config->setInt("video", "automatically_initiate", 0);
 		// Force automatically accept direction to receive only for 6.x version for asymetrical video
