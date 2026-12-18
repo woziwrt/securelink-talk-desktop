@@ -112,9 +112,20 @@ static void restoreKeptLogins() {
 	}
 }
 
+// accounts being removed: "user@domain" → when (seconds), see isBeingRemoved. Linphone thread only.
+static std::map<std::string, qint64> beingRemoved;
+
+bool SecureLinkAccounts::isBeingRemoved(const std::string &username, const std::string &domain) {
+	const qint64 now = QDateTime::currentSecsSinceEpoch();
+	for (auto it = beingRemoved.begin(); it != beingRemoved.end();)
+		it = now - it->second > 120 ? beingRemoved.erase(it) : std::next(it);
+	return beingRemoved.count(username + "@" + domain) > 0;
+}
+
 void SecureLinkAccounts::removeAccount(const std::shared_ptr<linphone::Core> &core,
                                        const std::shared_ptr<linphone::Account> &account) {
 	if (!core || !account) return;
+	beingRemoved[userOf(account) + "@" + domainOf(account)] = QDateTime::currentSecsSinceEpoch();
 	keptLogins.clear();
 	for (const auto &other : core->getAccountList()) {
 		if (other == account) continue;

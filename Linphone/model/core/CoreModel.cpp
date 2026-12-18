@@ -579,7 +579,8 @@ void CoreModel::onAuthenticationRequested(const std::shared_ptr<linphone::Core> 
 		for (const auto &account : core->getAccountList()) {
 			auto identity = account->getParams() ? account->getParams()->getIdentityAddress() : nullptr;
 			if (identity && identity->getUsername() == authInfo->getUsername() &&
-			    (identity->getDomain() == authInfo->getDomain() || identity->getDomain() == authInfo->getRealm()))
+			    (identity->getDomain() == authInfo->getDomain() || identity->getDomain() == authInfo->getRealm()) &&
+			    !SecureLinkAccounts::isBeingRemoved(identity->getUsername(), identity->getDomain()))
 				SecureLinkAccounts::checkWipe(core, account, "sign-in refused");
 		}
 	}

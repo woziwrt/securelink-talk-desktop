@@ -159,6 +159,9 @@ private:
 	QString getFlexiApiSettingsUrl(const std::string &key) const;
 
 	bool mToRemove = false;
+	bool mRemovalFinished = false; // SecureLink: finishRemoval() ran (it must run once)
+	// SecureLink: the local part of a removal – the login, the user data, another default account; then removed().
+	void finishRemoval(const QString &why);
 
 	DECLARE_ABSTRACT_OBJECT
 };

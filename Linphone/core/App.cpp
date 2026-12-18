@@ -18,8 +18,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "tool/LinphoneEnums.hpp"
 #include "model/tool/SecureLinkVfs.hpp"
+#include "tool/LinphoneEnums.hpp"
 #include <QMessageBox>
 
 #include <QCoreApplication>
@@ -82,12 +82,10 @@
 #include "core/fps-counter/FPSCounter.hpp"
 #include "core/friend/FriendCore.hpp"
 #include "core/friend/FriendGui.hpp"
+#include "core/lock/SecureLinkLock.hpp"
 #include "core/logger/QtLogger.hpp"
 #include "core/login/LoginPage.hpp"
 #include "core/login/SecureLinkPairing.hpp"
-#include "core/lock/SecureLinkLock.hpp"
-#include "core/securelink/SecureLinkWipe.hpp"
-#include "core/securelink/SecureLinkInfo.hpp"
 #include "core/notifier/Notifier.hpp"
 #include "core/participant/ParticipantDeviceProxy.hpp"
 #include "core/participant/ParticipantGui.hpp"
@@ -106,6 +104,9 @@
 #include "core/screen/ScreenList.hpp"
 #include "core/screen/ScreenProxy.hpp"
 #include "core/search/MagicSearchProxy.hpp"
+#include "core/securelink/SecureLinkAccounts.hpp"
+#include "core/securelink/SecureLinkInfo.hpp"
+#include "core/securelink/SecureLinkWipe.hpp"
 #include "core/setting/SettingsCore.hpp"
 #include "core/singleapplication/singleapplication.h"
 #include "core/sound-player/SoundPlayerGui.hpp"
@@ -295,15 +296,16 @@ void App::setAutoStart(bool enabled) {
 		QFile f(path);
 		if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
 			const QString exe = (bundle + "/Contents/MacOS/" EXECUTABLE_NAME).toHtmlEscaped();
-			f.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-			                       "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
-			                       "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
-			                       "<plist version=\"1.0\"><dict>\n"
-			                       "<key>Label</key><string>" APPLICATION_ID "</string>\n"
-			                       "<key>ProgramArguments</key><array><string>%1</string><string>--minimized</string></array>\n"
-			                       "<key>RunAtLoad</key><true/>\n"
-			                       "<key>ProcessType</key><string>Interactive</string>\n"
-			                       "</dict></plist>\n")
+			f.write(QStringLiteral(
+			            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+			            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+			            "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+			            "<plist version=\"1.0\"><dict>\n"
+			            "<key>Label</key><string>" APPLICATION_ID "</string>\n"
+			            "<key>ProgramArguments</key><array><string>%1</string><string>--minimized</string></array>\n"
+			            "<key>RunAtLoad</key><true/>\n"
+			            "<key>ProcessType</key><string>Interactive</string>\n"
+			            "</dict></plist>\n")
 			            .arg(exe)
 			            .toUtf8());
 			f.close();
@@ -463,7 +465,7 @@ void App::connectCoreModel() {
 	// Config error message
 	mCoreModelConnection->makeConnectToModel(
 	    &CoreModel::configuringStatus, [this](const std::shared_ptr<linphone::Core> &core,
-	                                          linphone::ConfiguringState status, const std::string &message) {
+		                                      linphone::ConfiguringState status, const std::string &message) {
 		    mustBeInLinphoneThread(log().arg(Q_FUNC_INFO));
 		    if (mIsRestarting && status == linphone::ConfiguringState::Failed) {
 			    mCoreModelConnection->invokeToCore([this, message]() {
@@ -517,7 +519,7 @@ void App::connectCoreModel() {
 				    // because the account may not be connected already
 				    if (mPossiblyLookForAddedAccount) {
 					    QMetaObject::invokeMethod(mMainWindow, "openMainPage", Qt::DirectConnection,
-					                              Q_ARG(QVariant, accountConnected));
+						                          Q_ARG(QVariant, accountConnected));
 				    }
 				    mPossiblyLookForAddedAccount = false;
 				    // setLocale(mSettings->getConfigLocale());
@@ -552,7 +554,7 @@ void App::connectCoreModel() {
 	mCoreModelConnection->makeConnectToModel(
 	    &CoreModel::versionUpdateCheckResultReceived,
 	    [this](const std::shared_ptr<linphone::Core> &core, linphone::VersionUpdateCheckResult result,
-	           const std::string &version, const std::string &url, bool checkRequestedByUser) {
+		       const std::string &version, const std::string &url, bool checkRequestedByUser) {
 		    mustBeInLinphoneThread(log().arg(Q_FUNC_INFO));
 		    mCoreModelConnection->invokeToCore([this, result, version, url, checkRequestedByUser] {
 			    switch (result) {
@@ -561,9 +563,9 @@ void App::connectCoreModel() {
 					    // updates or no network is no news for the user
 					    if (!checkRequestedByUser) break;
 					    Utils::showInformationPopup(tr("info_popup_error_title"),
-					                                //: An error occured while trying to check update. Please
+						                            //: An error occured while trying to check update. Please
 					                                //: try again later or contact support team.
-					                                tr("info_popup_error_checking_update"), false);
+						                            tr("info_popup_error_checking_update"), false);
 					    break;
 				    case linphone::VersionUpdateCheckResult::NewVersionAvailable: {
 					    // SecureLink: the daily check tells about one version once
@@ -576,8 +578,8 @@ void App::connectCoreModel() {
 					            //: Download it !
 					            .arg(tr("info_popup_new_version_download_label"));
 					    QString message = tr("info_popup_new_version_available_message")
-					                          .arg(Utils::coreStringToAppString(version))
-					                          .arg(downloadLink);
+						                      .arg(Utils::coreStringToAppString(version))
+						                      .arg(downloadLink);
 					    auto show = [message]() {
 						    Utils::showInformationPopup(
 						        //: New version available !
@@ -585,14 +587,17 @@ void App::connectCoreModel() {
 						        //: A new version of Linphone (%1) is available. %2
 						        message);
 					    };
-					    // SecureLink: the app usually runs hidden in the tray – the offer waits until the window is opened
+					    // SecureLink: the app usually runs hidden in the tray – the offer waits until the window is
+					    // opened
 					    if (!checkRequestedByUser && mMainWindow && !mMainWindow->isVisible()) {
 						    auto connection = std::make_shared<QMetaObject::Connection>();
-						    *connection = connect(mMainWindow, &QWindow::visibleChanged, this, [connection, show](bool visible) {
-							    if (!visible) return;
-							    disconnect(*connection);
-							    QTimer::singleShot(1500, show); // after the window (and a possible lock screen) is up
-						    });
+						    *connection =
+						        connect(mMainWindow, &QWindow::visibleChanged, this, [connection, show](bool visible) {
+							        if (!visible) return;
+							        disconnect(*connection);
+							        QTimer::singleShot(1500,
+									                   show); // after the window (and a possible lock screen) is up
+						        });
 					    } else show();
 					    break;
 				    }
@@ -600,8 +605,8 @@ void App::connectCoreModel() {
 					    if (checkRequestedByUser)
 						    //: Up to date
 						    Utils::showInformationPopup(tr("info_popup_version_up_to_date_title"),
-						                                //: Your version is up to date
-						                                tr("info_popup_version_up_to_date_message"));
+							                            //: Your version is up to date
+							                            tr("info_popup_version_up_to_date_message"));
 			    }
 		    });
 	    });
@@ -771,7 +776,8 @@ void App::initCore() {
 	mustBeInMainThread(log().arg(Q_FUNC_INFO));
 	// Core. Manage the logger so it must be instantiate at first.
 	if (!CoreModel::getInstance()) {
-		// SecureLink: a "block and wipe" that could not finish at the last exit is completed before anything opens a file
+		// SecureLink: a "block and wipe" that could not finish at the last exit is completed before anything opens a
+		// file
 		SecureLinkWipe::finishPendingAtStart();
 		// SecureLink: old logs held the account password; gone before the logger (CoreModel) opens a new file
 		SecureLinkVfs::removeOldLogsOnce(Paths::getLogsDirPath(), Paths::getAppLocalDirPath());
@@ -820,7 +826,7 @@ void App::initCore() {
 		        {SettingsModel::getInstance()->getDownloadFolder().toStdString()});
 		    CoreModel::getInstance()->getCore()->enableChatMessageFilesDeletion(true);
 		    connect(SettingsModel::getInstance().get(), &SettingsModel::downloadFolderChanged,
-		            CoreModel::getInstance().get(), [this] {
+			        CoreModel::getInstance().get(), [this] {
 			            auto folder = SettingsModel::getInstance()->getDownloadFolder();
 			            lInfo() << "Download folder has changed, add core chat message file directory" << folder;
 			            auto currentDirs = CoreModel::getInstance()->getCore()->getChatMessageFilesDirectories();
@@ -911,7 +917,7 @@ void App::initCore() {
 						    mAccountList->lUpdate(true);
 					    }
 					    connect(mAccountList.get(), &AccountList::defaultAccountChanged, this,
-					            &App::currentAccountChanged);
+						        &App::currentAccountChanged);
 					    // Update global unread Notifications when an account updates his unread Notifications
 					    connect(mAccountList.get(), &AccountList::unreadNotificationsChanged, this, [this]() {
 						    lDebug() << "unreadNotificationsChanged of AccountList";
@@ -965,7 +971,7 @@ void App::initCore() {
 			    mEngine->setObjectOwnership(mSettings.get(), QQmlEngine::CppOwnership);
 
 			    connect(mSettings.get(), &SettingsCore::exitOnCloseChanged, this, &App::onExitOnCloseChanged,
-			            Qt::UniqueConnection);
+				        Qt::UniqueConnection);
 			    QObject::connect(mSettings.get(), &SettingsCore::autoStartChanged, [this]() {
 				    mustBeInMainThread(log().arg(Q_FUNC_INFO));
 				    setAutoStart(mSettings->getAutoStart());
@@ -975,7 +981,7 @@ void App::initCore() {
 				    if (mSettings) setLocale(mSettings->getConfigLocale());
 			    });
 			    connect(mSettings.get(), &SettingsCore::exitOnCloseChanged, this, &App::onExitOnCloseChanged,
-			            Qt::UniqueConnection);
+				        Qt::UniqueConnection);
 			    // } else {
 			    //     setLocale(settings->getConfigLocale());
 			    //     setAutoStart(settings->getAutoStart());
@@ -1017,7 +1023,7 @@ void App::initCore() {
 						        if (mIsRestarting) {
 							        auto handleConfigStatus = [this] {
 								        if (CoreModel::getInstance()->mConfigStatus ==
-								            linphone::ConfiguringState::Failed) {
+										    linphone::ConfiguringState::Failed) {
 									        QMetaObject::invokeMethod(thread(), [this]() {
 										        mustBeInMainThread(log().arg(Q_FUNC_INFO));
 										        auto message = CoreModel::getInstance()->mConfigMessage;
@@ -1032,7 +1038,7 @@ void App::initCore() {
 										            tr("info_popup_configuration_failed_message").arg(message), false);
 									        });
 								        } else if (CoreModel::getInstance()->mConfigStatus ==
-								                   linphone::ConfiguringState::Successful) {
+										           linphone::ConfiguringState::Successful) {
 									        lInfo() << log().arg("Configuration succeed");
 									        mPossiblyLookForAddedAccount = true;
 									        if (mAccountList && mAccountList->getCount() > 0) {
@@ -1041,8 +1047,8 @@ void App::initCore() {
 										            mAccountList->getDefaultAccountCore()->getRegistrationState() ==
 										                LinphoneEnums::RegistrationState::Ok;
 										        QMetaObject::invokeMethod(mMainWindow, "openMainPage",
-										                                  Qt::DirectConnection,
-										                                  Q_ARG(QVariant, defaultConnected));
+												                          Qt::DirectConnection,
+												                          Q_ARG(QVariant, defaultConnected));
 									        }
 								        }
 							        };
@@ -1050,13 +1056,14 @@ void App::initCore() {
 								        handleConfigStatus();
 							        } else {
 								        connect(this, &App::mainWindowChanged, this, handleConfigStatus,
-								                Qt::SingleShotConnection);
+										        Qt::SingleShotConnection);
 							        }
 						        }
 						        // SecureLink: the app lock reads its settings now and covers the window before it shows
 						        SecureLinkLock::getInstance()->start();
 						        if (mSettings->autoCheckForUpdateOnStart()) checkForUpdate();
-						        // SecureLink: the app runs for weeks in the tray – look for a newer version once a day too
+						        // SecureLink: the app runs for weeks in the tray – look for a newer version once a day
+						        // too
 						        static QTimer *dailyUpdateCheck = nullptr;
 						        if (!dailyUpdateCheck) {
 							        dailyUpdateCheck = new QTimer(this);
@@ -1391,11 +1398,11 @@ void App::createCommandParser() {
 	    // tr("command_line_option_config_arg")},
 
 	    {"fetch-config",
-	     //: "Specify the linphone configuration file to be fetched. It will be merged with the current
-	     //: configuration."
-	     tr("command_line_option_config_to_fetch").replace("%1", EXECUTABLE_NAME),
-	     //: "URL, path or file"
-	     tr("command_line_option_config_to_fetch_arg")},
+		 //: "Specify the linphone configuration file to be fetched. It will be merged with the current
+		 //: configuration."
+		 tr("command_line_option_config_to_fetch").replace("%1", EXECUTABLE_NAME),
+		 //: "URL, path or file"
+		 tr("command_line_option_config_to_fetch_arg")},
 
 	    //{{"c", "call"}, tr("command_line_option_call").replace("%1", EXECUTABLE_NAME),
 	    // tr("command_line_option_call_arg")},
@@ -1710,6 +1717,15 @@ void App::onExitOnCloseChanged() {
 void App::onAuthenticationRequested(const std::shared_ptr<linphone::Core> &core,
                                     const std::shared_ptr<linphone::AuthInfo> &authInfo,
                                     linphone::AuthMethod method) {
+	// SecureLink: an account being removed signs off first; the server may not know it any more (deleted there) and
+	// asks for the password. The removal is local – never ask (V16 point 4, see SecureLinkAccounts::isBeingRemoved).
+	if (authInfo && (SecureLinkAccounts::isBeingRemoved(authInfo->getUsername(), authInfo->getDomain()) ||
+	                 SecureLinkAccounts::isBeingRemoved(authInfo->getUsername(), authInfo->getRealm()))) {
+		lInfo() << log()
+		               .arg("No password prompt for %1: the account is being removed")
+		               .arg(Utils::coreStringToAppString(authInfo->getUsername()));
+		return;
+	}
 	bool authInfoIsInAccounts = false;
 	if (authInfo) {
 		for (auto &account : core->getAccountList()) {
@@ -1899,8 +1915,8 @@ void App::setSysTrayIcon() {
 	QQuickWindow *root = getMainWindow();
 	QSystemTrayIcon *systemTrayIcon =
 	    (mSystemTrayIcon ? mSystemTrayIcon
-	                     : new QSystemTrayIcon(nullptr)); // Workaround : QSystemTrayIcon cannot be deleted because
-	                                                      // of setContextMenu (indirectly)
+		                 : new QSystemTrayIcon(nullptr)); // Workaround : QSystemTrayIcon cannot be deleted because
+		                                                  // of setContextMenu (indirectly)
 	// trayIcon: Right click actions.
 	QAction *restoreAction = nullptr;
 	if (mSettings && !mSettings->getExitOnClose()) {

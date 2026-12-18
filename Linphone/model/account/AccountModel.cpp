@@ -28,6 +28,7 @@
 #include "tool/Utils.hpp"
 #include "tool/providers/AvatarProvider.hpp"
 #include <QDebug>
+#include <QTimer>
 #include <QUrl>
 
 DEFINE_ABSTRACT_OBJECT(AccountModel)
@@ -63,20 +64,8 @@ AccountModel::AccountModel(const std::shared_ptr<linphone::Account> &account, QO
 	connect(CoreModel::getInstance().get(), &CoreModel::accountRemoved, this,
 	        [this](const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account) {
 		        if (account == mMonitor) {
-			        if (mToRemove && account->getState() == linphone::RegistrationState::None) {
-				        lInfo() << log().arg("Disabled account removed");
-				        // SecureLink: this circle's own login – findAuthInfo() matches the user name only and could
-						// take another circle's password
-				        auto authInfo =
-				            SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor, true);
-				        if (authInfo) {
-					        lInfo() << log().arg("Removing authinfo for disabled account");
-					        CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
-				        }
-				        removeUserData(mMonitor);
-				        SecureLinkAccounts::afterAccountRemoved(CoreModel::getInstance()->getCore());
-				        emit removed();
-			        }
+			        if (mToRemove && account->getState() == linphone::RegistrationState::None)
+				        finishRemoval("disabled account removed");
 		        }
 	        });
 }
@@ -90,17 +79,11 @@ void AccountModel::onRegistrationStateChanged(const std::shared_ptr<linphone::Ac
                                               const std::string &message) {
 	// Cleared and None are the last state on processes after being change. Check for accountRemoved for account that
 	// was not registered.
-	if (mToRemove && (state == linphone::RegistrationState::Cleared || state == linphone::RegistrationState::None)) {
-		lInfo() << log().arg("Account removed on state [%1]").arg((int)state);
-		// SecureLink: this circle's own login (see above)
-		auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor, true);
-		if (authInfo) {
-			lInfo() << log().arg("Removing authinfo");
-			CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
-		}
-		removeUserData(mMonitor);
-		SecureLinkAccounts::afterAccountRemoved(CoreModel::getInstance()->getCore());
-		emit removed();
+	// SecureLink: Failed too – the server refused the sign-off (it no longer knows the account, V16 point 4); the
+	// removal from this computer does not need the server.
+	if (mToRemove && (state == linphone::RegistrationState::Cleared || state == linphone::RegistrationState::None ||
+	                  state == linphone::RegistrationState::Failed)) {
+		finishRemoval(QString("state %1").arg((int)state));
 	} else if (state == linphone::RegistrationState::Ok) {
 		// Force refreshing notifications when account is connected to retrieve
 		// messages received while account was disconnected
@@ -148,7 +131,7 @@ void AccountModel::setPictureUri(QString uri) {
 	// Hack because Account doesn't provide callbacks on updated data
 	// emit pictureUriChanged(uri);
 	auto core = CoreModel::getInstance()->getCore();
-	emit CoreModel::getInstance()->defaultAccountChanged(core, core->getDefaultAccount());
+	emit CoreModel::getInstance() -> defaultAccountChanged(core, core->getDefaultAccount());
 }
 
 void AccountModel::onDefaultAccountChanged() {
@@ -169,10 +152,30 @@ void AccountModel::removeAccount() {
 	               .arg("Removing account [%1]")
 	               .arg(params && params->getIdentityAddress()
 	                        ? Utils::coreStringToAppString(params->getIdentityAddress()->asString())
-	                        : "Null");
+							: "Null");
 	mToRemove = true;
 	// SecureLink: keeps the logins of other circles with the same user name (see SecureLinkAccounts::removeAccount)
 	if (mMonitor) SecureLinkAccounts::removeAccount(core, mMonitor);
+	// SecureLink: a server that does not answer the sign-off at all must not keep the account here either
+	QTimer::singleShot(15000, this, [this]() {
+		if (mToRemove && !mRemovalFinished) finishRemoval("no answer to the sign-off in 15 s");
+	});
+}
+
+void AccountModel::finishRemoval(const QString &why) {
+	if (mRemovalFinished) return;
+	mRemovalFinished = true;
+	lInfo() << log().arg("Account removed (%1)").arg(why);
+	// SecureLink: this circle's own login – findAuthInfo() matches the user name only and could take another
+	// circle's password
+	auto authInfo = SecureLinkAccounts::ownAuthInfo(CoreModel::getInstance()->getCore(), mMonitor, true);
+	if (authInfo) {
+		lInfo() << log().arg("Removing authinfo");
+		CoreModel::getInstance()->getCore()->removeAuthInfo(authInfo);
+	}
+	removeUserData(mMonitor);
+	SecureLinkAccounts::afterAccountRemoved(CoreModel::getInstance()->getCore());
+	emit removed();
 }
 
 std::shared_ptr<linphone::Account> AccountModel::getAccount() const {
@@ -207,7 +210,7 @@ void AccountModel::setDisplayName(QString displayName) {
 	// Hack because Account doesn't provide callbacks on updated data
 	// emit displayNameChanged(displayName);
 	auto core = CoreModel::getInstance()->getCore();
-	emit CoreModel::getInstance()->defaultAccountChanged(core, core->getDefaultAccount());
+	emit CoreModel::getInstance() -> defaultAccountChanged(core, core->getDefaultAccount());
 }
 
 void AccountModel::setDialPlan(int index) {
@@ -611,9 +614,9 @@ void AccountModel::setPresence(LinphoneEnums::Presence presence,
 	setNotificationsAllowed(
 	    presence != LinphoneEnums::Presence::Offline && presence != LinphoneEnums::Presence::DoNotDisturb &&
 	    (presence != LinphoneEnums::Presence::Away ||
-	     core->getConfig()->getBool(accountSection, "allow_notifications_in_presence_away", true)) &&
+		 core->getConfig()->getBool(accountSection, "allow_notifications_in_presence_away", true)) &&
 	    (presence != LinphoneEnums::Presence::Busy ||
-	     core->getConfig()->getBool(accountSection, "allow_notifications_in_presence_busy", true)));
+		 core->getConfig()->getBool(accountSection, "allow_notifications_in_presence_busy", true)));
 
 	if (!SettingsModel::dndEnabled(core->getConfig())) {
 		SettingsModel::getInstance()->enableRinging(presence != LinphoneEnums::Presence::DoNotDisturb);

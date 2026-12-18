@@ -44,6 +44,12 @@ std::shared_ptr<const linphone::AuthInfo> ownAuthInfo(const std::shared_ptr<linp
 // (Zenbook, 7. 12. 2026). Their logins are kept aside and put back. Linphone thread.
 void removeAccount(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
 
+// Is [username]@[domain] an account being removed from this computer (removeAccount, the last 2 minutes)? Removing
+// first signs off at the server; for an account the server no longer knows, the server asks for the password and the
+// app showed "Authentication required" – the user had to cancel and remove again (V16 point 4, Zenbook 17 Dec 2026).
+// The removal is local: no password prompt and no wipe question for such an account. Linphone thread.
+bool isBeingRemoved(const std::string &username, const std::string &domain);
+
 // An account from remote provisioning keeps its server values in the app-wide sections; once a second circle comes,
 // it takes them over as its own (sl_*), so that the next circle's values cannot replace them. Linphone thread.
 void adoptAppWideValues(const std::shared_ptr<linphone::Core> &core, const std::shared_ptr<linphone::Account> &account);
