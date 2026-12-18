@@ -62,6 +62,8 @@ public:
 	 * Returns the new path, or an empty string on failure.
 	 */
 	QString saveToDownloads();
+	static bool isArchive(const QString &fileName);
+	static void revealInFileManager(const QString &path);
 
 	const std::shared_ptr<linphone::Content> &getContent() const;
 	/**
@@ -75,7 +77,8 @@ signals:
 	void fileOffsetChanged();
 	void wasDownloadedChanged(const std::shared_ptr<linphone::Content> &content, bool downloaded);
 	void fileSavedChanged(bool success);
-	void savedToDownloads(QString path); // SecureLink: no app could open the file
+	void savedToDownloads(QString path);        // SecureLink: no app could open the file
+	void archiveSavedToDownloads(QString path); // SecureLink: an archive is not unpacked in the hidden cache
 	void filePathChanged(const std::shared_ptr<linphone::Content> &content, QString filePath);
 	void messageStateChanged(linphone::ChatMessage::State state);
 	void nameChanged(QString name); // SecureLink: the downloaded content carries the real file name

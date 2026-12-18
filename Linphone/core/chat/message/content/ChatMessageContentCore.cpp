@@ -81,7 +81,7 @@ ChatMessageContentCore::ChatMessageContentCore(const std::shared_ptr<linphone::C
 	}
 }
 
-ChatMessageContentCore ::~ChatMessageContentCore() {
+ChatMessageContentCore::~ChatMessageContentCore() {
 }
 
 void ChatMessageContentCore::setSelf(QSharedPointer<ChatMessageContentCore> me) {
@@ -171,6 +171,15 @@ void ChatMessageContentCore::setSelf(QSharedPointer<ChatMessageContentCore> me) 
 			        tr("chat_message_file_saved_to_downloads_message").arg(QDir::toNativeSeparators(path)), true);
 		    });
 	    });
+	mChatMessageContentModelConnection->makeConnectToModel(
+	    &ChatMessageContentModel::archiveSavedToDownloads, [this](QString path) {
+		    mChatMessageContentModelConnection->invokeToCore([this, path] {
+			    Utils::showInformationPopup(
+			        tr("chat_message_file_saved_title"),
+			        //: "The archive was saved to %1. Unpack it there."
+			        tr("chat_message_archive_saved_to_downloads_message").arg(QDir::toNativeSeparators(path)), true);
+		    });
+	    });
 
 	mChatMessageContentModelConnection->makeConnectToCore(&ChatMessageContentCore::lCancelDownloadFile, [this]() {
 		mChatMessageContentModelConnection->invokeToModel([this] { mChatMessageContentModel->cancelDownloadFile(); });
@@ -180,8 +189,8 @@ void ChatMessageContentCore::setSelf(QSharedPointer<ChatMessageContentCore> me) 
 		    if (!QFileInfo(mFilePath).exists()) {
 			    //: Error
 			    Utils::showInformationPopup(tr("popup_error_title"),
-			                                //: Could not open file : unknown path %1
-			                                tr("popup_open_file_error_does_not_exist_message").arg(mFilePath), false);
+				                            //: Could not open file : unknown path %1
+				                            tr("popup_open_file_error_does_not_exist_message").arg(mFilePath), false);
 		    } else {
 			    mChatMessageContentModelConnection->invokeToModel([this, showDirectory] {
 				    mChatMessageContentModel->openFile(mName, mWasDownloaded, showDirectory);

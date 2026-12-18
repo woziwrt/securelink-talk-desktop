@@ -57,15 +57,15 @@ void ChatMessageContentProxy::setChatMessageGui(ChatMessageGui *chat) {
 	getListModel<ChatMessageContentList>()->setChatMessageGui(chat);
 }
 
+// SecureLink: two proxies sit on the list (this LimitProxy, then the SortFilterList): a row of this proxy maps to a
+// row of the filtered list, which must be mapped again to the list. Mapping only once picked the wrong part of the
+// message when the filter hides some (e.g. the text part next to a photo or a zip): "Save file…" then saw a part
+// with no name and no file and saved nothing (Petr's Mac 17 Dec 2026).
 ChatMessageContentGui *ChatMessageContentProxy::getChatMessageContentAtIndex(int i) {
-	auto model = getListModel<ChatMessageContentList>();
-	auto sourceIndex = mapToSource(index(i, 0)).row();
-	if (model) {
-		auto chat = model->getAt<ChatMessageContentCore>(sourceIndex);
-		if (chat) return new ChatMessageContentGui(chat);
-		else return nullptr;
-	}
-	return nullptr;
+	if (i < 0 || i >= rowCount()) return nullptr;
+	auto chat =
+	    getItemAt<SortFilterList, ChatMessageContentList, ChatMessageContentCore>(mapToSource(index(i, 0)).row());
+	return chat ? new ChatMessageContentGui(chat) : nullptr;
 }
 
 void ChatMessageContentProxy::addFiles(const QStringList &paths) {

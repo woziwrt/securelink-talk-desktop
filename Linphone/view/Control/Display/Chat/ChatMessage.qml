@@ -35,11 +35,17 @@ Control.Control {
     // in a hidden folder). One file: a save dialog with its name; several: a folder dialog, each under its name.
     readonly property var filesProxy: chatBubbleContent.filescontentProxy
     property var fileToSave: null
+    // SecureLink: a part with neither a name nor a file has nothing to save; never let it block the real attachments
+    // (the cause of "Save file…" saving nothing was the proxy index, see ChatMessageContentProxy; this is a guard).
+    function isEmptyPart(c) {
+        return !c || (c.core.name === "" && c.core.filePath === "")
+    }
     function saveFiles() {
         var notDownloaded = false
         for (var i = 0; i < filesProxy.count; ++i) {
             var c = filesProxy.getChatMessageContentAtIndex(i)
-            if (c && !c.core.wasDownloaded) { c.core.lDownloadFile(); notDownloaded = true }
+            if (isEmptyPart(c)) continue
+            if (!c.core.wasDownloaded) { c.core.lDownloadFile(); notDownloaded = true }
         }
         if (notDownloaded) {
             //: "The file is being downloaded, choose Save file again when it is done"
@@ -47,11 +53,16 @@ Control.Control {
                                           qsTr("chat_message_file_downloading_message"), true)
             return
         }
-        if (filesProxy.count === 1) {
-            fileToSave = filesProxy.getChatMessageContentAtIndex(0)
+        var parts = []
+        for (var j = 0; j < filesProxy.count; ++j) {
+            var p = filesProxy.getChatMessageContentAtIndex(j)
+            if (!isEmptyPart(p)) parts.push(p)
+        }
+        if (parts.length === 1) {
+            fileToSave = parts[0]
             saveFileDialog.selectedFile = saveFileDialog.currentFolder + "/" + encodeURIComponent(fileToSave.core.name)
             saveFileDialog.open()
-        } else if (filesProxy.count > 1) {
+        } else if (parts.length > 1) {
             saveFolderDialog.open()
         }
     }
@@ -68,7 +79,7 @@ Control.Control {
             var folder = decodeURIComponent(Utils.getSystemPathFromUri(selectedFolder))
             for (var i = 0; i < mainItem.filesProxy.count; ++i) {
                 var c = mainItem.filesProxy.getChatMessageContentAtIndex(i)
-                if (c) c.core.lSaveAs(folder + "/" + c.core.name)
+                if (!mainItem.isEmptyPart(c)) c.core.lSaveAs(folder + "/" + c.core.name)
             }
         }
     }

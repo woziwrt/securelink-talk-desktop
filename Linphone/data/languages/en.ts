@@ -2769,6 +2769,12 @@
         <extracomment>&quot;No app opens this file, it was saved to %1&quot;</extracomment>
         <translation>No app on this computer opens this file. It was saved to %1</translation>
     </message>
+    <message>
+        <location filename="../../core/chat/message/content/ChatMessageContentCore.cpp" line="0"/>
+        <source>chat_message_archive_saved_to_downloads_message</source>
+        <extracomment>&quot;The archive was saved to %1. Unpack it there.&quot;</extracomment>
+        <translation>The archive was saved to %1. Unpack it there.</translation>
+    </message>
 </context>
 <context>
     <name>ChatMessageContentList</name>

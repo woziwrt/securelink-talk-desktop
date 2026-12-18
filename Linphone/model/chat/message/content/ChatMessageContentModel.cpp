@@ -25,6 +25,7 @@
 #include <QDir>
 #include <QMessageBox>
 #include <QPainter>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QStandardPaths>
 
@@ -156,6 +157,17 @@ void ChatMessageContentModel::openFile(const QString &name, bool wasDownloaded, 
 		downloadFile(name);
 	} else {
 		QFileInfo info(SecureLinkVfs::plainFilePath(mContent)); // SecureLink: plain copy of an encrypted file
+		// SecureLink: an archive opened in place is unpacked next to the plain copy, in the app's hidden cache,
+		// which is wiped at exit: the user never finds what was unpacked (Petr's Mac 17 Dec 2026, a received
+		// zip). Put a copy into Downloads and show it selected there instead; the user unpacks it from there.
+		if (!showDirectory && info.exists() && isArchive(info.fileName())) {
+			QString saved = saveToDownloads();
+			if (!saved.isEmpty()) {
+				revealInFileManager(saved);
+				emit archiveSavedToDownloads(saved);
+				return;
+			}
+		}
 		showDirectory = showDirectory || !info.exists();
 		if (!QDesktopServices::openUrl(QUrl(
 		        QStringLiteral("file:///%1").arg(showDirectory ? info.absolutePath() : info.absoluteFilePath()))) &&
@@ -169,6 +181,25 @@ void ChatMessageContentModel::openFile(const QString &name, bool wasDownloaded, 
 			} else QDesktopServices::openUrl(QUrl(QStringLiteral("file:///%1").arg(info.absolutePath())));
 		}
 	}
+}
+
+// SecureLink: file types the system would unpack when opened (see openFile).
+bool ChatMessageContentModel::isArchive(const QString &fileName) {
+	static const QStringList suffixes = {".zip",  ".7z", ".rar", ".tar", ".gz",   ".tgz", ".bz2",  ".tbz",
+	                                     ".tbz2", ".xz", ".txz", ".zst", ".cpio", ".lz",  ".lzma", ".z"};
+	for (const QString &suffix : suffixes)
+		if (fileName.endsWith(suffix, Qt::CaseInsensitive)) return true;
+	return false;
+}
+
+// SecureLink: open the folder of a file with the file selected (Finder, Explorer); only the folder elsewhere.
+void ChatMessageContentModel::revealInFileManager(const QString &path) {
+#if defined(Q_OS_MACOS)
+	if (QProcess::startDetached("open", {"-R", path})) return;
+#elif defined(Q_OS_WIN)
+	if (QProcess::startDetached("explorer.exe", {"/select," + QDir::toNativeSeparators(path)})) return;
+#endif
+	QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
 }
 
 // SecureLink: the stored file is encrypted (VFS); always copy the plain copy, and keep that copy, because
@@ -189,6 +220,15 @@ bool ChatMessageContentModel::saveAs(const QString &path) {
 	return result;
 }
 
+// SecureLink: same size and same bytes.
+static bool sameFile(const QString &a, const QString &b) {
+	QFile fa(a), fb(b);
+	if (fa.size() != fb.size() || !fa.open(QIODevice::ReadOnly) || !fb.open(QIODevice::ReadOnly)) return false;
+	while (!fa.atEnd())
+		if (fa.read(1 << 20) != fb.read(1 << 20)) return false;
+	return true;
+}
+
 QString ChatMessageContentModel::saveToDownloads() {
 	QString source = SecureLinkVfs::plainFilePath(mContent);
 	if (source.isEmpty() || !QFileInfo::exists(source)) return QString();
@@ -200,8 +240,10 @@ QString ChatMessageContentModel::saveToDownloads() {
 					   : Utils::coreStringToAppString(mContent->getName()));
 	QString base = info.completeBaseName(), suffix = info.suffix().isEmpty() ? QString() : "." + info.suffix();
 	QString target = QDir(folder).filePath(base + suffix);
-	for (int i = 2; QFileInfo::exists(target); ++i) // never overwrite: "name (2).ext", "name (3).ext"…
+	for (int i = 2; QFileInfo::exists(target); ++i) { // never overwrite: "name (2).ext", "name (3).ext"…
+		if (sameFile(source, target)) return target;  // opened again: no new copy each click
 		target = QDir(folder).filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(i).arg(suffix));
+	}
 	return QFile::copy(source, target) ? target : QString();
 }
 
