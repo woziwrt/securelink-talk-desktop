@@ -357,6 +357,30 @@ void SecureLinkVfs::encryptPlainStorage(const QString &filesDir) {
 		qInfo() << "[SecureLinkVfs] plain attachments encrypted:" << done << "failed:" << failed;
 }
 
+QString SecureLinkVfs::physicalPath(const QString &path) {
+#ifdef _WIN32
+	// A handle opened here, inside the package, refers to the real file (or folder: FILE_FLAG_BACKUP_SEMANTICS);
+	// Windows tells its final path. Verified 21 Dec 2026 in the VM with the Store package: an AppData file written
+	// by the package resolves to ...\Packages\Securelinks.r.o.SecureLinkTalk_...\LocalCache\Local\...
+	const std::wstring w = QDir::toNativeSeparators(path).toStdWString();
+	HANDLE h = CreateFileW(w.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+	                       FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+	if (h == INVALID_HANDLE_VALUE) return path;
+	std::vector<wchar_t> buffer(32768);
+	const DWORD n = GetFinalPathNameByHandleW(h, buffer.data(), DWORD(buffer.size()), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+	CloseHandle(h);
+	if (n == 0 || n >= buffer.size()) return path;
+	QString real = QString::fromWCharArray(buffer.data(), int(n));
+	if (real.startsWith(QStringLiteral("\\\\?\\UNC\\"))) real = QStringLiteral("\\\\") + real.mid(8); // \\?\UNC\server\share
+	else if (real.startsWith(QStringLiteral("\\\\?\\"))) real = real.mid(4);                                    // \\?\C:\...
+	if (QDir::fromNativeSeparators(real).compare(QDir::fromNativeSeparators(path), Qt::CaseInsensitive) != 0)
+		qInfo() << "[SecureLinkVfs] redirected file (Store package) handed out as" << real;
+	return QDir::fromNativeSeparators(real);
+#else
+	return path;
+#endif
+}
+
 void SecureLinkVfs::removePlainCopies() {
 	std::lock_guard<std::mutex> lock(gPlainMutex);
 	gPlainCopies.clear();

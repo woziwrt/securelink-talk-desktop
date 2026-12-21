@@ -169,16 +169,17 @@ void ChatMessageContentModel::openFile(const QString &name, bool wasDownloaded, 
 			}
 		}
 		showDirectory = showDirectory || !info.exists();
-		if (!QDesktopServices::openUrl(QUrl(
-		        QStringLiteral("file:///%1").arg(showDirectory ? info.absolutePath() : info.absoluteFilePath()))) &&
-		    !showDirectory) {
+		// SecureLink: hand out the REAL path – in the Microsoft Store package AppData is redirected (physicalPath)
+		const QString target =
+		    SecureLinkVfs::physicalPath(showDirectory ? info.absolutePath() : info.absoluteFilePath());
+		if (!QDesktopServices::openUrl(QUrl::fromLocalFile(target)) && !showDirectory) {
 			// SecureLink: no app opens this file type. The folder of the plain copy is the app's hidden cache,
 			// useless to a user: put a copy into Downloads and show it there instead.
 			QString saved = saveToDownloads();
 			if (!saved.isEmpty()) {
 				QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(saved).absolutePath()));
 				emit savedToDownloads(saved);
-			} else QDesktopServices::openUrl(QUrl(QStringLiteral("file:///%1").arg(info.absolutePath())));
+			} else QDesktopServices::openUrl(QUrl::fromLocalFile(SecureLinkVfs::physicalPath(info.absolutePath())));
 		}
 	}
 }
@@ -197,9 +198,10 @@ void ChatMessageContentModel::revealInFileManager(const QString &path) {
 #if defined(Q_OS_MACOS)
 	if (QProcess::startDetached("open", {"-R", path})) return;
 #elif defined(Q_OS_WIN)
-	if (QProcess::startDetached("explorer.exe", {"/select," + QDir::toNativeSeparators(path)})) return;
+	if (QProcess::startDetached("explorer.exe", {"/select," + QDir::toNativeSeparators(SecureLinkVfs::physicalPath(path))}))
+		return;
 #endif
-	QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+	QDesktopServices::openUrl(QUrl::fromLocalFile(SecureLinkVfs::physicalPath(QFileInfo(path).absolutePath())));
 }
 
 // SecureLink: the stored file is encrypted (VFS); always copy the plain copy, and keep that copy, because

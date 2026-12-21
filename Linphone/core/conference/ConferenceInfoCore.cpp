@@ -29,6 +29,8 @@
 #include "tool/thread/SafeConnection.hpp"
 
 #include <QDesktopServices>
+
+#include "model/tool/SecureLinkVfs.hpp"
 #include <QRegularExpression>
 
 DEFINE_ABSTRACT_OBJECT(ConferenceInfoCore)
@@ -788,6 +790,7 @@ void ConferenceInfoCore::exportConferenceToICS() {
 			    fileOut << icsContent;
 			    file.close();
 		    }
-		    QDesktopServices::openUrl(QUrl::fromLocalFile(filePath));
+		    // SecureLink: the app's folder is redirected in the Microsoft Store package – give the real path
+		    QDesktopServices::openUrl(QUrl::fromLocalFile(SecureLinkVfs::physicalPath(filePath)));
 	    });
 }

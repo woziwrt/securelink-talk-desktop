@@ -57,6 +57,12 @@ void removeOldLogsOnce(const QString &logsDir, const QString &dataDir);
 // Remove the plain copies of attachments (start and exit).
 void removePlainCopies();
 
+// The path another program must be given for a file of ours. Windows, Microsoft Store (MSIX) package: the
+// package's writes to AppData are redirected to %LOCALAPPDATA%\Packages\<family>\LocalCache\..., so the AppData
+// path we see does not exist for Paint, Explorer & co. (Standa 21 Dec 2026: "contains an incorrect path").
+// Returns the real (final) path; elsewhere, or when it cannot be resolved, the path unchanged.
+QString physicalPath(const QString &path);
+
 // "Block and wipe" of the last circle (SecureLinkWipe): forget the file encryption key at once – every file the app
 // wrote becomes unreadable for good. The running core keeps its copy in memory until the app quits.
 void forgetKeyNow(const QString &dataDir);
