@@ -54,6 +54,11 @@ void encryptPlainStorage(const QString &filesDir);
 // before the logger opens its file. A marker file in dataDir remembers it was done.
 void removeOldLogsOnce(const QString &logsDir, const QString &dataDir);
 
+// Windows, once: rename attachment files that older versions stored under a "mojibake" name (UTF-8 bytes read in
+// the system ANSI code page: "Snímek.png" -> "SnĂ­mek.png") back to the real name. Needed since the process runs
+// with the UTF-8 code page (manifest), so the SDK now looks for the real name. No-op on other systems.
+void fixAnsiFileNamesOnce(const QString &filesDir, const QString &dataDir);
+
 // Remove the plain copies of attachments (start and exit).
 void removePlainCopies();
 

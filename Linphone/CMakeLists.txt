@@ -164,6 +164,8 @@ RESOURCE_PREFIX ${LANGUAGES_DIRECTORY})
 if(WIN32)
 	configure_file("${CMAKE_SOURCE_DIR}/cmake/install/windows/appDetailsWindows.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/appDetailsWindows.rc")
 	set(_APPDETAILS_RC_FILE ${CMAKE_CURRENT_BINARY_DIR}/appDetailsWindows.rc)
+	# SecureLink: UTF-8 code page for the whole process (non-ASCII attachment names, see the manifest)
+	list(APPEND _APPDETAILS_RC_FILE "${CMAKE_SOURCE_DIR}/cmake/install/windows/securelink-utf8.manifest")
 endif()
 
 #fonts.qrc is in data and not in data/font because we want to use 'font' in path and not in prefix.
