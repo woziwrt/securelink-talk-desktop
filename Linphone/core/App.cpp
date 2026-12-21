@@ -779,8 +779,6 @@ void App::initCore() {
 		// SecureLink: a "block and wipe" that could not finish at the last exit is completed before anything opens a
 		// file
 		SecureLinkWipe::finishPendingAtStart();
-		// SecureLink (Windows): attachments stored under mojibake names by versions before the UTF-8 code page
-		SecureLinkVfs::fixAnsiFileNamesOnce(Paths::getDownloadDirPath(), Paths::getAppLocalDirPath());
 		// SecureLink: old logs held the account password; gone before the logger (CoreModel) opens a new file
 		SecureLinkVfs::removeOldLogsOnce(Paths::getLogsDirPath(), Paths::getAppLocalDirPath());
 		CoreModel::create("", mLinphoneThread);

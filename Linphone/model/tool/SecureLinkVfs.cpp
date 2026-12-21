@@ -19,7 +19,6 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QRandomGenerator>
@@ -356,51 +355,6 @@ void SecureLinkVfs::encryptPlainStorage(const QString &filesDir) {
 	}
 	if (done || failed)
 		qInfo() << "[SecureLinkVfs] plain attachments encrypted:" << done << "failed:" << failed;
-}
-
-void SecureLinkVfs::fixAnsiFileNamesOnce(const QString &filesDir, const QString &dataDir) {
-#ifdef _WIN32
-	QFile marker(QDir(dataDir).filePath("ansi-names-fixed-2026-12"));
-	if (marker.exists()) return;
-	// The code page the app ran with before the manifest = the system's ANSI code page (the process one is UTF-8 now).
-	UINT acp = 0;
-	GetLocaleInfoEx(LOCALE_NAME_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER,
-	                reinterpret_cast<LPWSTR>(&acp), sizeof(acp) / sizeof(WCHAR));
-	int renamed = 0, failed = 0;
-	if (acp != 0 && acp != CP_UTF8 && QFileInfo::exists(filesDir)) {
-		QDirIterator it(filesDir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
-		while (it.hasNext()) {
-			const QFileInfo fi(it.next());
-			const QString name = fi.fileName();
-			bool ascii = true;
-			for (QChar c : name)
-				if (c.unicode() > 127) ascii = false;
-			if (ascii) continue;
-			// Back to the bytes the old version wrote: the name in the ANSI code page. Not representable there
-			// = it was never a mojibake name (written by the new version) -> leave it.
-			const std::wstring w = name.toStdWString();
-			BOOL lossy = FALSE;
-			int n = WideCharToMultiByte(acp, WC_NO_BEST_FIT_CHARS, w.c_str(), int(w.size()), nullptr, 0, nullptr, &lossy);
-			if (n <= 0 || lossy) continue;
-			QByteArray bytes(n, '\0');
-			WideCharToMultiByte(acp, WC_NO_BEST_FIT_CHARS, w.c_str(), int(w.size()), bytes.data(), n, nullptr, &lossy);
-			const QString real = QString::fromUtf8(bytes);
-			// Only a valid UTF-8 sequence that decodes to something else is a mojibake name.
-			if (real == name || real.contains(QChar::ReplacementCharacter) || real.toUtf8() != bytes) continue;
-			const QString target = QDir(fi.absolutePath()).filePath(real);
-			if (QFileInfo::exists(target)) continue;
-			if (QFile::rename(fi.absoluteFilePath(), target)) ++renamed;
-			else ++failed;
-		}
-	}
-	qInfo() << "[SecureLinkVfs] file names from the ANSI code page fixed:" << renamed << "failed:" << failed
-	        << "code page" << acp;
-	QDir().mkpath(dataDir);
-	if (marker.open(QIODevice::WriteOnly)) marker.close();
-#else
-	Q_UNUSED(filesDir)
-	Q_UNUSED(dataDir)
-#endif
 }
 
 void SecureLinkVfs::removePlainCopies() {
